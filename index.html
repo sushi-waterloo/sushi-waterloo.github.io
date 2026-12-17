@@ -1,0 +1,2281 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#DCE0E3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Commande">
+<meta name="format-detection" content="telephone=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Prise de commande</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23B0185A'/%3E%3Ctext x='32' y='42' font-family='Arial' font-size='26' font-weight='700' text-anchor='middle' fill='%23fff'%3E85%3C/text%3E%3C/svg%3E">
+<style>
+/* Un ticket blanc posé sur un comptoir inox. Les pastilles framboise reprennent les numéros de la carte.
+   Framboise = action · Saumon = à vérifier · Wasabi = c'est bon. */
+:root {
+  --inox: #DCE0E3; --inox-d: #C3C9CE; --paper: #FFFFFF; --ink: #2E2A2B; --ink-2: #645E61; --rule: #E6E1E3;
+  --framboise: #B0185A; --framboise-d: #8C1047; --framboise-bg: #FBEAF1;
+  --saumon: #C9521B; --saumon-bg: #FFF0E6; --wasabi: #45751F; --wasabi-bg: #EDF5E4;
+  --ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", "Liberation Mono", monospace;
+  --tap: 46px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--inox); color: var(--ink); font: 17px/1.35 var(--ui); min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--framboise); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ----- barre du haut ----- */
+.bar { display: flex; align-items: center; gap: 4px; padding: calc(8px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); }
+.bar h1 { flex: 1; margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.bar h1 span { font-weight: 500; color: var(--ink-2); }
+.icon-btn { width: var(--tap); height: var(--tap); border: 0; background: none; border-radius: 12px; display: grid; place-items: center; color: var(--ink); }
+.icon-btn:active { background: var(--inox-d); }
+.text-btn { min-height: var(--tap); border: 2px solid var(--inox-d); background: none; border-radius: 12px; padding: 0 14px; font-weight: 650; margin-right: 4px; }
+.text-btn:active { background: var(--inox-d); }
+
+main { flex: 1; width: 100%; max-width: 620px; margin: 0 auto; padding: 0 max(12px, env(safe-area-inset-right)) 24px max(12px, env(safe-area-inset-left)); }
+
+/* ----- saisie ----- */
+.capture { margin-bottom: 18px; }
+.capture textarea { display: block; width: 100%; min-height: 76px; resize: none; border: 2px solid var(--inox-d); border-radius: 14px; background: var(--paper); padding: 12px 14px; font-size: 18px; line-height: 1.3; }
+.capture textarea:focus { outline: none; border-color: var(--framboise); }
+.capture textarea::placeholder { color: #8B8588; }
+.actions { display: flex; gap: 10px; margin-top: 10px; }
+.btn { min-height: 52px; border-radius: 14px; border: 2px solid transparent; padding: 0 18px; font-weight: 650; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn-main { background: var(--framboise); color: #fff; }
+.btn-main:active { background: var(--framboise-d); }
+.btn-main[disabled] { background: #B9B3B6; cursor: default; }
+.btn-ghost { background: var(--paper); border-color: var(--inox-d); }
+.btn-ghost:active { background: #F1EEF0; }
+.btn-mic { flex: 1.4; }
+.btn-add { flex: 1; }
+.btn-mic.on { background: var(--saumon); position: relative; }
+.btn-mic.on::after { content: ""; position: absolute; inset: -5px; border-radius: 18px; border: 3px solid var(--saumon); opacity: .55; animation: pulse 1.3s ease-out infinite; }
+@keyframes pulse { from { transform: scale(.97); opacity: .6; } to { transform: scale(1.05); opacity: 0; } }
+.hint { margin: 8px 2px 0; font-size: 14px; color: var(--ink-2); }
+.hint.warn { color: var(--saumon); font-weight: 600; }
+.live { margin: 8px 2px 0; font-size: 16px; color: var(--ink-2); font-style: italic; min-height: 1.35em; }
+
+.sugg { list-style: none; margin: 8px 0 0; padding: 0; background: var(--paper); border-radius: 14px; overflow: hidden; }
+.sugg li + li { border-top: 1px solid var(--rule); }
+.sugg button { width: 100%; min-height: 54px; border: 0; background: none; display: flex; align-items: center; gap: 10px; padding: 6px 12px; text-align: left; }
+.sugg button:active { background: var(--framboise-bg); }
+.sugg .nm { flex: 1; min-width: 0; }
+.sugg .pr, .price { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sugg .pr { color: var(--ink-2); }
+
+details.cat { background: var(--paper); border-radius: 14px; overflow: hidden; }
+details.cat summary { min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-weight: 650; cursor: pointer; list-style: none; }
+details.cat summary::-webkit-details-marker { display: none; }
+details.cat summary span:first-child { flex: 1; }
+details.cat summary .n { color: var(--ink-2); font-weight: 500; font-variant-numeric: tabular-nums; }
+details.cat[open] summary { border-bottom: 1px solid var(--rule); }
+.sugg.flat { margin: 0; border-radius: 0; }
+.sugg button.added { animation: flash 0.9s ease-out; }
+.doubt { color: var(--saumon) !important; font-weight: 600; }
+
+.heard { margin-top: 10px; display: flex; align-items: center; gap: 10px; background: var(--wasabi-bg); color: #2F5213; border-radius: 12px; padding: 8px 8px 8px 12px; font-size: 15px; }
+.heard.none { background: var(--saumon-bg); color: #8A3A12; }
+.heard p { flex: 1; margin: 0; min-width: 0; }
+.heard q { quotes: "« " " »"; font-style: italic; }
+.mini { min-height: 38px; border-radius: 10px; border: 1.5px solid currentColor; background: none; padding: 0 12px; font-size: 15px; font-weight: 600; color: inherit; white-space: nowrap; }
+
+/* ----- le ticket en cours ----- */
+.ticket { position: relative; background: var(--paper); border-radius: 4px 4px 0 0; padding: 4px 14px 12px; margin-bottom: 30px; filter: drop-shadow(0 6px 8px rgba(46, 42, 43, .12)); }
+.ticket::after { content: ""; position: absolute; left: 0; right: 0; bottom: -10px; height: 10px;
+  background: linear-gradient(-45deg, transparent 7px, var(--paper) 0) 0 0 / 14px 10px repeat-x, linear-gradient(45deg, transparent 7px, var(--paper) 0) 0 0 / 14px 10px repeat-x; transform: scaleY(-1); }
+.lines { list-style: none; margin: 0; padding: 0; }
+.line { padding: 12px 0 10px; }
+.line + .line { border-top: 2px dashed var(--rule); }
+.line.flash { animation: flash 1.1s ease-out; }
+@keyframes flash { from { background: var(--wasabi-bg); } to { background: transparent; } }
+.line-main { display: flex; align-items: center; gap: 10px; }
+.badge { flex: none; min-width: 44px; height: 44px; padding: 0 5px; border-radius: 22px; background: var(--framboise); color: #fff; font-weight: 750; font-size: 15px; letter-spacing: -0.02em; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
+.badge.none { background: none; border: 2px dashed #CFC8CB; }
+.badge.sm { min-width: 38px; height: 38px; font-size: 14px; }
+.nm { line-height: 1.2; }
+.nm b { font-weight: 700; }
+.nm small { display: block; font-size: 13.5px; color: var(--ink-2); margin-top: 2px; }
+.line-main .nm { flex: 1; min-width: 0; }
+.price { font-weight: 700; font-size: 18px; }
+.price.na { color: var(--saumon); font-weight: 600; font-size: 15px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0 54px; align-items: center; }
+.chips .lab { font-size: 14px; color: var(--ink-2); margin-right: 2px; }
+.chip { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 2px solid var(--inox-d); background: var(--paper); font-size: 15.5px; font-weight: 600; }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.chip .cp { font-weight: 500; opacity: .75; margin-left: 4px; font-variant-numeric: tabular-nums; }
+.need .chips .lab { color: var(--saumon); font-weight: 700; }
+.need .chip { border-color: #EDB190; }
+.tools { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; }
+.stepper { display: inline-flex; align-items: center; border: 2px solid var(--inox-d); border-radius: 14px; overflow: hidden; }
+.stepper button { width: 44px; height: 42px; border: 0; background: none; display: grid; place-items: center; }
+.stepper button:active { background: #EFEBED; }
+.stepper output { min-width: 34px; text-align: center; font-weight: 750; font-size: 18px; font-variant-numeric: tabular-nums; }
+.note { flex: 1; min-width: 0; height: 44px; border: 2px solid transparent; border-bottom-color: var(--rule); border-radius: 0; background: none; padding: 0 4px; font-size: 16px; }
+.note:focus { outline: none; border-bottom-color: var(--framboise); }
+.note::placeholder { color: #9A9396; }
+.del { width: 44px; height: 44px; border: 0; background: none; border-radius: 12px; color: var(--ink-2); display: grid; place-items: center; flex: none; }
+.del:active { background: #EFEBED; color: var(--saumon); }
+.checkme { margin: 10px 0 0 54px; display: flex; align-items: center; gap: 10px; color: #8A3A12; background: var(--saumon-bg); border-radius: 12px; padding: 6px 6px 6px 12px; font-size: 15px; }
+.checkme span { flex: 1; }
+
+.line.ask { background: var(--saumon-bg); margin: 0 -14px; padding: 12px 14px; }
+.line.ask + .line, .line + .line.ask { border-top-color: transparent; }
+.ask .q { margin: 0 0 8px; font-weight: 650; color: #8A3A12; }
+.ask .q q { quotes: "« " " »"; font-style: italic; font-weight: 500; }
+.cands { display: grid; gap: 6px; }
+.cand { width: 100%; min-height: 52px; background: var(--paper); border: 2px solid #EDB190; border-radius: 14px; display: flex; align-items: center; gap: 10px; padding: 5px 12px 5px 6px; text-align: left; }
+.cand:active { background: var(--framboise-bg); border-color: var(--framboise); }
+.cand .nm { flex: 1; min-width: 0; }
+.ask .tools { margin-left: 0; justify-content: space-between; }
+.ask .tools p { margin: 0; font-size: 14.5px; color: #8A3A12; }
+
+.empty { margin: 0; padding: 22px 4px 14px; color: var(--ink-2); }
+.empty b { color: var(--ink); display: block; font-size: 18px; margin-bottom: 4px; }
+.ticket-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; border-top: 2px dashed var(--rule); padding-top: 10px; }
+.link { min-height: 44px; border: 0; background: none; color: var(--framboise); font-weight: 650; padding: 0 4px; text-align: left; }
+.link.quiet { color: var(--ink-2); font-weight: 500; }
+
+/* ----- infos de la commande ----- */
+.infos { display: grid; gap: 12px; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--inox-d); border-radius: 14px; padding: 3px; }
+.seg button { min-height: 46px; border: 0; border-radius: 11px; background: none; font-weight: 600; font-size: 16px; }
+.seg button[aria-checked="true"] { background: var(--paper); box-shadow: 0 1px 2px rgba(46, 42, 43, .18); }
+.field { display: grid; gap: 4px; font-size: 14.5px; font-weight: 600; color: var(--ink-2); }
+.field input, .field textarea, .field select { width: 100%; min-height: 48px; border: 2px solid var(--inox-d); border-radius: 12px; background: var(--paper); padding: 8px 12px; font-size: 17px; font-weight: 400; color: var(--ink); }
+.field textarea { resize: none; min-height: 72px; }
+.field input:focus, .field textarea:focus, .field select:focus { outline: none; border-color: var(--framboise); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.when { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.quick { display: flex; gap: 6px; }
+.quick .chip { min-height: 48px; padding: 0 12px; }
+
+/* ----- total et impression ----- */
+.total { position: sticky; bottom: 0; z-index: 5; background: var(--paper); border-top: 1px solid var(--inox-d); box-shadow: 0 -6px 14px rgba(46, 42, 43, .10); }
+.total-in { max-width: 620px; margin: 0 auto; display: flex; align-items: center; gap: 12px; padding: 10px max(14px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+.total .sum { flex: 1; min-width: 0; line-height: 1.15; }
+.total .sum strong { display: block; font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.total .sum span { font-size: 14px; color: var(--ink-2); }
+.total .sum span.todo { color: var(--saumon); font-weight: 700; }
+.total .btn { min-width: 46%; }
+
+/* ----- feuilles (aperçu, réglages, historique) ----- */
+.sheet { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 20; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(46, 42, 43, .45); }
+.panel { background: var(--inox); border-radius: 20px 20px 0 0; max-height: 92vh; max-height: 92dvh; display: flex; flex-direction: column; width: 100%; max-width: 620px; margin: 0 auto; animation: up .18s ease-out; }
+@keyframes up { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+.panel header { display: flex; align-items: center; padding: 8px 8px 4px 18px; }
+.panel header h2 { flex: 1; margin: 0; font-size: 19px; }
+.panel .body { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6px 16px 16px; display: grid; grid-auto-rows: max-content; align-content: start; gap: 14px; }
+.panel .foot { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); display: grid; gap: 8px; background: var(--paper); border-top: 1px solid var(--inox-d); }
+.panel .foot .row { display: flex; gap: 8px; }
+.panel .foot .row .btn { flex: 1; }
+.msg { margin: 0; padding: 10px 12px; border-radius: 12px; font-size: 15.5px; }
+.msg.warn { background: var(--saumon-bg); color: #8A3A12; }
+.msg.ok { background: var(--wasabi-bg); color: #2F5213; }
+.msg a { color: inherit; font-weight: 700; }
+
+.tk-wrap { background: var(--paper); padding: 14px 8px 18px; border-radius: 4px; overflow-x: auto; filter: drop-shadow(0 4px 6px rgba(46, 42, 43, .12)); }
+.tk { font: 13px/1.3 var(--mono); width: max-content; margin: 0 auto; color: #1b1b1b; }
+/* la largeur du ticket (48, 42 ou 32 caractères) tient toujours dans l'écran */
+.tk.c48 { font-size: min(13px, calc((100vw - 54px) / 29.2)); }
+.tk.c42 { font-size: min(14.5px, calc((100vw - 54px) / 25.6)); }
+.tk.c32 { font-size: min(17px, calc((100vw - 54px) / 19.5)); }
+.tk-row { white-space: pre; height: 1.3em; }
+.tk-row.em { font-weight: 700; }
+.tk-row.ctr { text-align: center; }
+.tk-row span { display: inline-block; transform-origin: left top; }
+.tk-row.ctr span { transform-origin: center top; }
+.tk-row.dh { height: 2.6em; }
+.tk-row.dh span { transform: scaleY(2); }
+.tk-row.dh.dw span { transform: scale(2, 2); }
+
+.hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.hist li { background: var(--paper); border-radius: 14px; padding: 10px 12px; }
+.hist .top { display: flex; gap: 10px; align-items: baseline; }
+.hist .top .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hist .sub { font-size: 14px; color: var(--ink-2); margin: 2px 0 8px; }
+.hist .row { display: flex; gap: 8px; }
+.hist .row .mini { flex: 1; min-height: 42px; color: var(--ink); border-color: var(--inox-d); }
+.check { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 16.5px; }
+.check input { width: 24px; height: 24px; accent-color: var(--framboise); flex: none; }
+details.help { background: var(--paper); border-radius: 14px; padding: 4px 14px; }
+details.help summary { min-height: 46px; display: flex; align-items: center; font-weight: 650; cursor: pointer; }
+details.help ol { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 8px; font-size: 15.5px; }
+details.help p { font-size: 15.5px; margin: 0 0 12px; }
+h3.sec { margin: 6px 0 -4px; font-size: 15px; color: var(--ink-2); font-weight: 650; }
+
+/* ----- impression par le navigateur (mode « système ») ----- */
+#printArea { display: none; }
+@media print {
+  @page { margin: 0; }
+  body > *:not(#printArea) { display: none !important; }
+  body { background: #fff; display: block; min-height: 0; }
+  #printArea { display: block; padding: 2mm 1mm; }
+  #printArea .tk { margin: 0; font-size: 9.5pt; }
+}
+
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <h1>Commande <span id="orderNo"></span></h1>
+  <button class="text-btn" id="btnMenu" type="button">Carte</button>
+  <button class="icon-btn" id="btnHist" aria-label="Tickets déjà imprimés">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg>
+  </button>
+  <button class="icon-btn" id="btnSet" aria-label="Réglages">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+  </button>
+</header>
+
+<main>
+  <section class="capture" aria-label="Dicter ou taper la commande">
+    <label class="sr" for="say">Commande dictée ou tapée</label>
+    <textarea id="say" rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"
+      placeholder="Ex. : 2 fois le 85A, un malibu thon concombre"></textarea>
+    <div class="actions">
+      <button class="btn btn-main btn-mic" id="btnMic" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        <span id="micLabel">Dicter</span>
+      </button>
+      <button class="btn btn-ghost btn-add" id="btnAdd" type="button">Ajouter</button>
+    </div>
+    <p class="live" id="live" aria-live="polite" hidden></p>
+    <p class="hint" id="micHint" hidden></p>
+    <ul class="sugg" id="sugg" hidden></ul>
+    <div class="heard" id="heard" hidden>
+      <p id="heardText"></p>
+      <button class="mini" id="btnUndo" type="button">Annuler</button>
+    </div>
+  </section>
+
+  <section class="ticket" aria-label="Commande en cours">
+    <ol class="lines" id="lines"></ol>
+    <p class="empty" id="empty"><b>Rien pour l'instant.</b>Dicte la commande, ou tape un numéro de la carte : les articles s'ajoutent ici, prêts à corriger avant l'impression.</p>
+    <div class="ticket-foot">
+      <button class="link" id="btnFree" type="button">+ Article hors carte</button>
+      <button class="link quiet" id="btnClear" type="button" hidden>Tout effacer</button>
+    </div>
+  </section>
+
+  <section class="infos" aria-label="Infos pour le ticket">
+    <div class="seg" role="radiogroup" aria-label="Type de commande" id="modes">
+      <button type="button" role="radio" data-mode="emporter">À emporter</button>
+      <button type="button" role="radio" data-mode="livraison">Livraison</button>
+      <button type="button" role="radio" data-mode="surplace">Sur place</button>
+    </div>
+    <div class="when">
+      <label class="field">Pour quelle heure <input type="time" id="fTime"></label>
+      <div class="quick" aria-label="Dans combien de minutes">
+        <button type="button" class="chip" data-plus="15">+15</button>
+        <button type="button" class="chip" data-plus="30">+30</button>
+        <button type="button" class="chip" data-plus="45">+45</button>
+      </div>
+    </div>
+    <div class="two">
+      <label class="field">Nom <input id="fName" autocomplete="off" autocapitalize="words"></label>
+      <label class="field">Téléphone <input id="fPhone" type="tel" inputmode="tel" autocomplete="off"></label>
+    </div>
+    <div id="delivery" hidden style="display:grid;gap:12px">
+      <label class="field">Adresse de livraison <textarea id="fAddr" rows="2" autocomplete="off"></textarea></label>
+      <label class="field">Frais de livraison (€) <input id="fFee" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+    </div>
+    <label class="field">Remarque pour la cuisine <input id="fRemark" autocomplete="off"></label>
+  </section>
+</main>
+
+<footer class="total">
+  <div class="total-in">
+    <div class="sum"><strong id="sum">0,00 €</strong><span id="count">Aucun article</span></div>
+    <button class="btn btn-main" id="btnPrint" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7z"/></svg>
+      Imprimer
+    </button>
+  </div>
+</footer>
+
+<!-- Aperçu avant impression -->
+<div class="sheet" id="shPrint" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="hPrint">
+    <header><h2 id="hPrint">Le ticket</h2><button class="icon-btn" data-close aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="body">
+      <p class="msg warn" id="printWarn" hidden></p>
+      <div class="tk-wrap"><div class="tk" id="preview"></div></div>
+    </div>
+    <div class="foot">
+      <p class="msg" id="printMsg" hidden></p>
+      <div class="row" id="printGo"><button class="btn btn-main" id="btnSend" type="button">Envoyer à l'imprimante</button></div>
+      <div id="printAfter" hidden style="display:grid;gap:8px">
+        <button class="btn btn-main" id="btnNew" type="button">Ticket sorti : nouvelle commande</button>
+        <div class="row"><button class="btn btn-ghost" id="btnAgain" type="button">Réimprimer</button><button class="btn btn-ghost" data-close type="button">Corriger</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Article hors carte -->
+<div class="sheet" id="shFree" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="hFree">
+    <header><h2 id="hFree">Article hors carte</h2><button class="icon-btn" data-close aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="body">
+      <label class="field">Nom sur le ticket <input id="freeName" autocomplete="off" placeholder="Ex. : Coca-Cola 33 cl"></label>
+      <div class="two">
+        <label class="field">Prix à l'unité (€) <input id="freePrice" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+        <label class="field">Quantité <input id="freeQty" inputmode="numeric" autocomplete="off" value="1"></label>
+      </div>
+    </div>
+    <div class="foot"><button class="btn btn-main" id="btnFreeAdd" type="button">Ajouter à la commande</button></div>
+  </div>
+</div>
+
+<!-- La carte -->
+<div class="sheet" id="shMenu" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="hMenu">
+    <header><h2 id="hMenu">La carte</h2><button class="icon-btn" data-close aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="body" id="menuList" style="gap:8px"></div>
+    <div class="foot"><div class="row" style="align-items:center"><span id="menuSum" style="flex:1.4"></span><button class="btn btn-main" data-close type="button">Terminé</button></div></div>
+  </div>
+</div>
+
+<!-- Tickets déjà imprimés -->
+<div class="sheet" id="shHist" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="hHist">
+    <header><h2 id="hHist">Tickets déjà imprimés</h2><button class="icon-btn" data-close aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="body"><ul class="hist" id="histList"></ul><p class="hint" id="histEmpty" hidden>Aucun ticket imprimé depuis cet appareil. Ils apparaîtront ici pour être réimprimés ou repris.</p></div>
+  </div>
+</div>
+
+<!-- Réglages -->
+<div class="sheet" id="shSet" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="hSet">
+    <header><h2 id="hSet">Réglages</h2><button class="icon-btn" data-close aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="body">
+      <h3 class="sec">Imprimante</h3>
+      <label class="field">Comment imprimer
+        <select id="sMode">
+          <option value="app">Appli Epson (téléphone)</option>
+          <option value="net">Réseau direct (à l'essai)</option>
+          <option value="sys">Impression du navigateur</option>
+        </select>
+      </label>
+      <p class="hint" id="sModeHelp" style="margin-top:-6px"></p>
+      <label class="field" id="sIpWrap" hidden>Adresse IP de l'imprimante <input id="sIp" inputmode="decimal" autocomplete="off" placeholder="192.168.1.50"></label>
+      <label class="check" id="sReturnWrap"><input type="checkbox" id="sReturn"> Revenir ici tout seul après l'impression</label>
+      <button class="btn btn-ghost" id="btnTest" type="button">Imprimer un ticket de test</button>
+      <p class="msg" id="testMsg" hidden></p>
+
+      <h3 class="sec">Ticket</h3>
+      <label class="field">Nom en tête du ticket <input id="sShop" autocomplete="off"></label>
+      <label class="field">Mot de la fin (facultatif) <input id="sFooter" autocomplete="off" placeholder="Ex. : Merci et à bientôt"></label>
+      <div class="two">
+        <label class="field">Papier
+          <select id="sCols"><option value="48">80 mm</option><option value="42">80 mm, 42 caractères</option><option value="32">58 mm</option></select>
+        </label>
+        <label class="field">Exemplaires
+          <select id="sCopies"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+        </label>
+      </div>
+      <label class="check"><input type="checkbox" id="sBig"> Articles en gros caractères</label>
+      <label class="check"><input type="checkbox" id="sAccents"> Imprimer les accents (à essayer avec le ticket de test)</label>
+
+      <h3 class="sec">Dictée</h3>
+      <label class="field">Langue de la dictée
+        <select id="sLang"><option value="fr-BE">Français (Belgique)</option><option value="fr-FR">Français (France)</option></select>
+      </label>
+
+      <details class="help">
+        <summary>Mise en service de l'imprimante</summary>
+        <ol>
+          <li>L'imprimante Epson reste branchée en Ethernet sur la box ou le switch du restaurant. Le téléphone est sur le Wi-Fi du restaurant (pas le Wi-Fi invités).</li>
+          <li>Sur le téléphone, installer l'appli gratuite <b>Epson TM Print Assistant</b> (<a href="https://apps.apple.com/app/id1324935555" target="_blank" rel="noopener">App Store</a>, <a href="https://play.google.com/store/apps/details?id=com.epson.tmassistant" target="_blank" rel="noopener">Google Play</a>), l'ouvrir et y choisir l'imprimante.</li>
+          <li>Revenir ici et toucher « Imprimer un ticket de test ».</li>
+        </ol>
+        <p>Pendant un appel pris sur ce téléphone, le micro est occupé : tape les numéros (ex. « 2x85a 301 ») ou dicte juste après avoir raccroché.</p>
+      </details>
+      <details class="help">
+        <summary>Comment dicter</summary>
+        <ol>
+          <li>Numéro ou nom, au choix : « le 85A », « california poulet avocat ».</li>
+          <li>Quantité devant : « deux 85A », « trois fois le 301 », « 2x12 ».</li>
+          <li>Précisions après : « sans wasabi », « avec riz », « 12 pièces », « tiger roll poulet ».</li>
+          <li>Si deux articles se disent pareil, l'appli demande lequel.</li>
+        </ol>
+      </details>
+      <p class="hint" id="about"></p>
+    </div>
+  </div>
+</div>
+
+<div id="printArea" aria-hidden="true"></div>
+
+<script>
+/* =====================================================================
+   LA CARTE
+   ---------------------------------------------------------------------
+   Une ligne par article :  [code, nom, prix, { réglages facultatifs }]
+
+   Réglages facultatifs :
+     p  nombre de pièces (si différent de celui de la catégorie)
+     d  ingrédients ou description : aide à retrouver l'article à la voix
+     a  autres façons de le dire (liste)
+     o  option proposée sur la ligne (voir OPTIONS plus bas)
+     v  variantes avec chacune son prix : [[libellé, prix], ...]
+     k  façons de le dire qui contiennent un chiffre (ex. « menu 3 »)
+     id identifiant interne, seulement pour un article sans code
+
+   Pour corriger un prix : changer le nombre. Pour ajouter un article :
+   copier une ligne dans la bonne catégorie et changer code, nom, prix.
+   ===================================================================== */
+var SW = (typeof SW !== 'undefined' && SW) || {};
+
+SW.OPTIONS = {
+  // choux OU riz offert (un « + » sur la carte)
+  cr1:   { label: 'Offert', mode: 'one', ch: [['choux', 'Choux'], ['riz', 'Riz']] },
+  // choux ET riz offerts (deux « + » sur la carte) : imprimé d'office
+  cr2:   { auto: '+ choux + riz' },
+  avo:   { label: 'Supplément', mode: 'multi', ch: [['avocat', 'Avocat', 1.5]] },
+  tiger: { label: 'Garniture', mode: 'one', req: true,
+           ch: [['poulet', 'Poulet'], ['tempura', 'Tempura'], ['saumon grille', 'Saumon grillé']] },
+  gyoza: { label: 'Farce', mode: 'one', req: true,
+           ch: [['poulet', 'Poulet'], ['scampis', 'Scampis'], ['vegetarien', 'Végétarien']] },
+  mochi: { label: 'Parfum', mode: 'multi', req: true, max: 2,
+           ch: [['framboise', 'Framboise'], ['chocolat', 'Choco'], ['mangue', 'Mangue'], ['tropical', 'Tropical'],
+                ['matcha', 'Thé matcha'], ['vanille', 'Vanille'], ['caramel', 'Caramel'], ['pistache', 'Pistache']] }
+};
+
+SW.CATS = [
+  { id: 'ent', n: 'Entrées & accompagnements', t: '', say: ['entree'], items: [
+    ['1',   'Soupe miso', 3.50, { a: ['miso', 'soupe'] }],
+    ['1A',  'Edamamé', 3.90],
+    ['1B',  'Salade champignon', 6.00, { a: ['salade de champignons', 'champignon'] }],
+    ['1C',  'Poulet karaage', 4.90, { a: ['karaage'] }],
+    ['2',   'Salade de choux vinaigré', 3.20, { a: ['salade de choux', 'choux'] }],
+    ['2A',  'Tartare de thon rouge', 10.90, { a: ['tartare de thon', 'tartare thon'] }],
+    ['2B',  'Crispy Fried Tartare', 10.90, { p: 4, d: 'saumon avocat coriandre mayo spicy sauce teriyaki sauce japonaise epicee', a: ['crispy tartare', 'fried tartare'] }],
+    ['3',   'Tartare saumon avocat', 8.90, { a: ['tartare de saumon', 'tartare saumon'] }],
+    ['3A',  'Saumon grillé & riz', 8.90, { a: ['saumon grille riz'] }],
+    ['4A',  'Salade d\'algues', 6.00, { a: ['algue', 'wakame', 'salade wakame'] }],
+    ['5',   'Salade choux saumon concombre', 8.90, { a: ['salade choux saumon'] }],
+    ['5A',  'Salade choux crevette/mangue', 8.00, { a: ['salade choux crevette', 'salade choux mangue'] }],
+    ['6',   'Anguille & riz', 10.90, { a: ['anguille riz'] }],
+    ['7',   'Tempura crevette', 6.50, { p: 3, a: ['tempura de crevettes', 'tempura', 'beignet de crevette'] }],
+    ['7A',  'Gyoza', 4.90, { p: 3, o: 'gyoza', a: ['ravioli japonais'] }],
+    ['7B',  'Gyozas boeuf de wagyu', 6.90, { p: 3, a: ['gyoza wagyu', 'gyoza boeuf', 'wagyu'] }],
+    ['8A',  'Salade calamar épicé', 6.00, { a: ['salade de calamar', 'calamar'] }],
+    ['9A',  'Takoyaki', 7.20, { d: 'beignets de poulpes', a: ['beignet de poulpe', 'beignet poulpe'] }],
+    ['10',  'Riz', 3.20, { a: ['riz blanc', 'riz nature', 'bol de riz'] }],
+    ['10A', 'Riz vinaigré', 3.30]
+  ] },
+
+  { id: 'sau', n: 'Sauces', t: 'Sauce', say: ['sauce'], items: [
+    ['', 'Soja', 0.80, { id: 'sauce-soja' }],
+    ['', 'Wasabi', 0.80, { id: 'sauce-wasabi' }],
+    ['', 'Gingembre', 0.80, { id: 'sauce-gingembre' }],
+    ['', 'Teriyaki', 0.80, { id: 'sauce-teriyaki' }],
+    ['', 'Mayo spicy', 0.80, { id: 'sauce-mayo-spicy', a: ['mayo', 'mayo epicee', 'spicy mayo'] }],
+    ['', 'Curry', 0.80, { id: 'sauce-curry' }],
+    ['', 'Saté', 0.80, { id: 'sauce-sate' }],
+    ['', 'Aigre douce', 0.80, { id: 'sauce-aigre-douce', a: ['aigre'] }],
+    ['', 'Sriracha', 0.80, { id: 'sauce-sriracha' }]
+  ] },
+
+  { id: 'lun', n: 'Lunch (midi seulement)', t: '', say: [], items: [
+    ['11',  'Maki Lunch', 14.90, { p: 24, o: 'cr1', d: 'california thon cuit maki saumon avocat maki concombre' }],
+    ['11A', 'Chicken Lunch', 13.90, { p: 10, o: 'cr1', d: 'spring roll poulet grille brochettes poulet', a: ['lunch poulet'] }],
+    ['12',  'Sushi Lunch', 17.90, { p: 14, o: 'cr1', d: 'sashimi sushi maki' }],
+    ['12A', 'Japan Lunch', 15.90, { p: 20, o: 'cr1', d: 'spring roll crevette salmon concombre california saumon avocat' }],
+    ['13',  'Saumon Lunch', 15.90, { p: 6, o: 'cr1', d: 'sushi brochettes saumon', a: ['salmon lunch'] }],
+    ['14',  'Yaki Lunch', 13.90, { p: 4, o: 'cr1' }]
+  ] },
+
+  { id: 'pla', n: 'Plateaux', t: '', say: ['plateau'], items: [
+    ['15',  'Sushi World Mixte', 19.90, { p: 19, o: 'cr1', d: 'sashimi california saumon sushi' }],
+    ['15A', 'Crazy Saumon', 19.90, { p: 18, o: 'cr1', d: 'sashimi sushi salmon concombre', a: ['crazy salmon'] }],
+    ['16',  'Sushi World Extra', 18.90, { p: 16, o: 'cr1', d: 'maki saumon sushi saumon thon' }],
+    ['16A', 'Crazy Grill', 18.90, { p: 24, o: 'cr1', d: 'crispy poulet spring tempura de crevette california saumon' }],
+    ['17',  'Sushi World', 15.90, { p: 8, o: 'cr2', d: 'sushi saumon crevette thon daurade' }],
+    ['18',  'Sushi World Plus', 17.90, { p: 11, o: 'cr2', d: 'sushi sashimi saumon thon' }],
+    ['19',  'Maki World', 14.90, { p: 24, o: 'cr1', d: 'maki saumon maki thon maki surimi avocat' }],
+    ['19A', 'Maki Color Mixte', 15.90, { p: 24, o: 'cr1', d: 'color saumon thon surimi avocat', a: ['maki color'] }],
+    ['20',  'Maki World Extra', 20.90, { p: 32, o: 'cr1', d: 'maki saumon thon surimi avocat california' }],
+    ['21',  'California Extra', 16.90, { p: 24, o: 'cr1', d: 'california saumon avocat surimi avocat thon cuit avocat' }],
+    ['21A', 'Végétarien Roll Mixte', 15.90, { p: 24, o: 'cr1', d: 'maki radis california concombre avocat spring concombre avocat', a: ['plateau vegetarien', 'vegetarien mixte'] }],
+    ['22',  'Snow World', 14.90, { p: 24, o: 'cr1', d: 'snow saumon cheese surimi avocat' }],
+    ['23',  'Salmon Roll Mixte', 19.90, { p: 24, o: 'cr1', d: 'spring crevette avocat salmon avocat california saumon avocat' }],
+    ['23A', 'Japan Roll Mixte', 19.90, { p: 24, o: 'cr1', d: 'crispy saumon avocat malibu saumon cheese salmon cheese', a: ['japan roll'] }],
+    ['24',  'Temaki World', 17.90, { p: 4, d: 'temaki avocat oeuf saumon saumon crevette avocat' }],
+    ['25',  'Grand Sashimi World', 26.90, { p: 24, o: 'cr2', d: 'sashimi thon saumon daurade maquereau poulpe', a: ['grand sashimi'] }],
+    ['26',  'Petit Sashimi World', 17.90, { p: 14, o: 'cr2', d: 'sashimi thon saumon daurade maquereau', a: ['petit sashimi'] }],
+    ['27',  'Yakitori World', 13.90, { p: 5, o: 'cr2', d: 'brochettes poulet boeuf fromage' }],
+    ['28',  'Yakitori World Extra', 17.90, { p: 8, o: 'cr2', d: 'brochettes saumon boulette poulet boeuf fromage' }],
+    ['29',  'Méga Yakitori World', 20.90, { p: 10, o: 'cr2', d: 'brochettes saumon poulet boulette bacon boeuf fromage', a: ['mega yakitori'] }]
+  ] },
+
+  { id: 'par', n: 'Plateaux Party', t: '', say: [], items: [
+    ['29A', 'Rock\'n\'Roll', 34.90, { p: 40, d: 'tempura saumon cheese crevette saumon avocat', a: ['rock and roll', 'rock'] }],
+    ['30',  'Menu 3 Party', 59.90, { p: 54, k: ['menu 3 party', 'menu trois party', 'menu 3', 'menu trois', '3 party', 'trois party', 'party 3', 'party trois'] }],
+    ['31',  'Menu 4 Party', 79.90, { p: 74, k: ['menu 4 party', 'menu quatre party', 'menu 4', 'menu quatre', '4 party', 'quatre party', 'party 4', 'party quatre'] }],
+    ['32',  'Menu 5 Party', 96.90, { p: 84, k: ['menu 5 party', 'menu cinq party', 'menu 5', 'menu cinq', '5 party', 'cinq party', 'party 5', 'party cinq'] }],
+    ['33',  'Menu Love', 35.90, { p: 28, a: ['love'] }]
+  ] },
+
+  { id: 'chi', n: 'Chirashi', t: 'Chirashi', say: ['chirashi'], items: [
+    ['34',  'Thon', 17.90, { o: 'avo' }],
+    ['34A', 'Anguille grillée', 16.90],
+    ['35',  'Saumon', 16.00, { o: 'avo' }],
+    ['35A', 'Saumon/Thon', 16.90, { o: 'avo' }],
+    ['36',  'Mixte', 16.90, { o: 'avo', d: 'thon saumon daurade maquereau poulpe' }]
+  ] },
+
+  { id: 'sas', n: 'Sashimi', t: 'Sashimi', say: ['sashimi'], items: [
+    ['52',  'Saumon', null, { v: [['6 pièces', 7.50], ['12 pièces', 15.00]] }],
+    ['52A', 'Saumon/Thon', null, { v: [['6 pièces', 8.50], ['12 pièces', 16.50]] }],
+    ['53',  'Thon', null, { v: [['6 pièces', 8.50], ['12 pièces', 16.90]] }],
+    ['54',  'Maquereau', null, { v: [['6 pièces', 7.00], ['12 pièces', 14.00]] }],
+    ['55',  'Daurade', null, { v: [['6 pièces', 8.50], ['12 pièces', 16.90]] }],
+    ['56',  'Poulpe', null, { v: [['6 pièces', 7.50], ['12 pièces', 15.00]] }]
+  ] },
+
+  { id: 'tat', n: 'Tataki — poisson snacké (12 pièces)', t: 'Tataki', say: ['tataki'], p: 12, items: [
+    ['801', 'Thon snacké', 17.90, { d: 'ciboulette sauce yuzu sesames' }],
+    ['802', 'Saumon snacké', 16.90, { d: 'ciboulette sauce yuzu sesames' }]
+  ] },
+
+  { id: 'bro', n: 'Brochettes (2 pièces)', t: 'Brochette', say: ['brochette'], p: 2, items: [
+    ['57',  'Saumon', 7.20],
+    ['58',  'Thon', 7.90],
+    ['60',  'Boulette poulet', 5.90, { a: ['boulette de poulet', 'boulette'] }],
+    ['61',  'Poulet', 5.90],
+    ['63',  'Boeuf fromage', 5.90, { a: ['boeuf'] }],
+    ['63A', 'Bacon cheese', 5.90, { a: ['bacon'] }]
+  ] },
+
+  { id: 'wra', n: 'Wraps (2 pièces)', t: 'Wraps', say: ['wrap'], p: 2, items: [
+    ['53A', 'Saumon', 7.50, { d: 'concombre aneth cheese' }],
+    ['54A', 'Tempura de crevettes', 7.50, { d: 'avocat oignons frits coriandre', a: ['crevette'] }],
+    ['55A', 'Poulet', 7.50, { d: 'mangue concombre menthe' }]
+  ] },
+
+  { id: 'tul', n: 'Tulipes (1 pièce)', t: 'Tulipe', say: ['tulipe'], p: 1, items: [
+    ['702',  'Saumon/Fly fish', 3.50, { a: ['saumon tobiko'] }],
+    ['703',  'Thon/Avocat', 3.50],
+    ['703A', 'Surimi/Oignon/Mangue/Fly fish', 2.70, { a: ['surimi', 'surimi mangue'] }],
+    ['704',  'Saumon/Avocat', 3.00],
+    ['704A', 'Concombre/Saumon/Mangue', 3.00, { a: ['saumon mangue'] }],
+    ['705',  'Oeuf de saumon', 4.20, { a: ['oeuf saumon', 'ikura'] }]
+  ] },
+
+  { id: 'cal', n: 'California Roll & sésames (8 pièces)', t: 'California', say: ['california roll', 'california', 'cali', 'calif'], p: 8, items: [
+    ['85',  'Surimi/Avocat', 6.50],
+    ['85A', 'Poulet/Avocat', 6.90],
+    ['86',  'Crevette/Avocat', 6.50],
+    ['86A', 'Tempura crevette/Avocat', 6.90],
+    ['87',  'Végétarien', 6.00],
+    ['87A', 'Saumon fumé/Cheese', 6.90],
+    ['88',  'Saumon/Avocat', 6.50],
+    ['88A', 'Saumon grillé', 6.50],
+    ['89',  'Thon cuit/Avocat', 6.90],
+    ['89A', 'Thon cru/Concombre', 6.90]
+  ] },
+
+  { id: 'fre', n: 'Fresh Roll — aneth, coriandre, ciboulette (8 pièces)', t: 'Fresh', say: ['fresh roll', 'fresh'], p: 8, items: [
+    ['312', 'Poulet/Avocat/Mayo', 6.90],
+    ['313', 'Saumon/Cheese', 6.90],
+    ['314', 'Saumon/Avocat/Mayo', 6.90],
+    ['315', 'Thon/Avocat/Mayo', 6.90]
+  ] },
+
+  { id: 'mal', n: 'Malibu Roll aneth (8 pièces)', t: 'Malibu', say: ['malibu roll', 'malibu'], p: 8, items: [
+    ['301',  'Thon/Concombre', 6.90],
+    ['301A', 'Poulet/Concombre', 6.90],
+    ['302',  'Saumon/Cheese', 6.90],
+    ['303',  'Crevette/Avocat', 6.50],
+    ['304',  'Végétarien', 6.50],
+    ['305',  'Surimi/Avocat', 6.50],
+    ['306',  'Thon cuit/Avocat', 6.90],
+    ['307',  'Saumon/Avocat', 6.50],
+    ['308',  'Radis japonais/Concombre', 6.50, { a: ['radis'] }],
+    ['310',  'Saumon fumé/Cheese', 6.90],
+    ['311',  'Tempura de crevette/Avocat', 6.90]
+  ] },
+
+  { id: 'cri', n: 'Crispy Roll oignons frits (8 pièces)', t: 'Crispy', say: ['crispy roll', 'crispy'], p: 8, items: [
+    ['601',  'Thon cuit/Avocat', 6.90],
+    ['602',  'Surimi/Avocat', 6.50],
+    ['603',  'Saumon/Avocat', 6.50],
+    ['604',  'Crevette/Avocat', 6.90],
+    ['605',  'Végétarien', 6.00],
+    ['606',  'Thon/Avocat', 6.90],
+    ['608',  'Saumon fumé/Cheese', 6.90],
+    ['609',  'Tempura de crevette/Avocat', 6.90],
+    ['609A', 'Poulet/Avocat', 6.90],
+    ['611',  'Saumon grillé/Avocat', 6.50]
+  ] },
+
+  { id: 'rai', n: 'Rainbow Roll (8 pièces)', t: 'Rainbow', say: ['rainbow roll', 'rainbow'], p: 8, items: [
+    ['117',  'Mangue/Surimi/Concombre', 8.90, { a: ['surimi', 'mangue'] }],
+    ['118',  'Saumon/Avocat', 9.90],
+    ['119',  'Thon/Avocat', 10.90],
+    ['119A', 'Anguille grillée/Avocat/Concombre', 10.50, { a: ['anguille'] }]
+  ] },
+
+  { id: 'spr', n: 'Spring Roll (8 pièces)', t: 'Spring', say: ['spring roll', 'spring'], p: 8, items: [
+    ['201', 'Thon/Concombre coriandre', 7.20],
+    ['401', 'Thon/Concombre menthe', 7.20],
+    ['203', 'Végétarien coriandre', 6.90],
+    ['403', 'Végétarien menthe', 6.90],
+    ['204', 'Saumon coriandre', 7.20],
+    ['404', 'Saumon menthe', 7.20],
+    ['206', 'Crevette/Avocat coriandre', 7.20],
+    ['406', 'Crevette/Avocat menthe', 7.20],
+    ['207', 'Crevette tempura/Avocat coriandre', 7.20],
+    ['407', 'Crevette tempura/Avocat menthe', 7.20],
+    ['208', 'Poulet/Concombre coriandre', 7.20],
+    ['408', 'Poulet/Concombre menthe', 7.20]
+  ] },
+
+  { id: 'sal', n: 'Salmon Roll (8 pièces)', t: 'Salmon Roll', say: ['salmon roll', 'saumon roll', 'salmon'], p: 8, items: [
+    ['113', 'Cheese', 7.90],
+    ['114', 'Avocat', 7.90],
+    ['115', 'Concombre', 7.90],
+    ['116', 'Concombre/Cheese', 7.90],
+    ['122', 'Radis japonais', 7.90, { a: ['radis'] }]
+  ] },
+
+  { id: 'spi', n: 'Spicy Roll (8 pièces)', t: 'Spicy', say: ['spicy roll', 'spicy'], p: 8, items: [
+    ['501',  'Saumon/Avocat', 6.50],
+    ['501A', 'Poulet/Concombre', 6.90],
+    ['502',  'Thon/Concombre', 6.90],
+    ['503',  'Thon cuit/Avocat', 6.90],
+    ['504',  'Surimi/Avocat', 6.50],
+    ['505',  'Crevette/Avocat', 6.50]
+  ] },
+
+  { id: 'tem', n: 'Temaki (1 pièce)', t: 'Temaki', say: ['temaki', 'cornet'], p: 1, items: [
+    ['90',  'Crevette', 5.00],
+    ['90A', 'Radis japonais', 4.50, { a: ['radis'] }],
+    ['91',  'Avocat', 5.00],
+    ['91A', 'Mangue/Crevettes tempura/Cheese', 6.50, { a: ['mangue', 'crevette tempura'] }],
+    ['92',  'Saumon', 5.00],
+    ['93',  'Oeuf de saumon', 7.50, { a: ['oeuf saumon', 'ikura'] }],
+    ['94',  'Thon', 6.00],
+    ['95',  'Saumon/Avocat', 6.00],
+    ['96',  'Thon cuit/Avocat', 5.50],
+    ['96A', 'Anguille grillée', 6.00, { a: ['anguille'] }],
+    ['97',  'Crevette/Avocat', 5.50],
+    ['98',  'Surimi/Avocat', 5.50]
+  ] },
+
+  { id: 'cre', n: 'Créations & nouveautés (8 pièces)', t: '', say: [], p: 8, items: [
+    ['60A', 'Cesar Roll', 7.50, { d: 'poulet parmesan roquette mayo', a: ['cesar', 'caesar roll', 'caesar'] }],
+    ['61A', 'Snow', 10.00, { d: 'truffe mascarpone', a: ['snow roll', 'truffe'] }],
+    ['62A', 'American Roll', 7.50, { d: 'cheddar poulet oignons frits tomate', a: ['american', 'americain roll', 'americain'] }],
+    ['120', 'Foie gras confiture', 12.00, { a: ['foie gras'] }],
+    ['610', 'Dragon Roll', 12.50, { a: ['dragon'] }],
+    ['700', 'Tempu Roll', 9.90, { d: 'tempura de crevette asperge avocat', a: ['tempu'] }],
+    ['905', 'Crabs Roll', 7.90, { d: 'crabe avocat masago', a: ['crab', 'crabe roll'] }],
+    ['906', 'Manga Roll', 7.50, { d: 'tempura de crevette cheese mangue', a: ['manga'] }],
+    ['907', 'Natur Roll', 7.50, { d: 'tempura de crevette avocat cheese coriandre', a: ['natur', 'nature roll', 'natural roll'] }],
+    ['908', 'Ciboul Roll', 7.50, { d: 'ciboulette saumon grille cheese avocat', a: ['ciboul', 'ciboulette roll'] }],
+    ['909', 'Indiana Roll', 7.50, { d: 'crispy poulet mangue curry', a: ['indiana'] }],
+    ['910', 'Peach Roll', 7.50, { d: 'peche crispy thon mayo ciboulette', a: ['peach', 'peche roll'] }],
+    ['911', 'Chicken Hot Roll', 7.50, { d: 'spicy poulet', a: ['chicken hot', 'hot chicken'] }],
+    ['912', 'Tuna Hot Roll', 7.50, { d: 'spicy thon sauce sate', a: ['tuna hot', 'hot tuna'] }],
+    ['913', 'Summer Roll', 7.50, { d: 'color boursin saumon ciboulette', a: ['summer'] }],
+    ['914', 'Spring Thaï Roll', 7.50, { d: 'ciboulette mangue sauce curry poulet', a: ['spring thai', 'thai roll', 'thai'] }],
+    ['915', 'Salmon Tataki Roll', 7.90, { d: 'saumon tataki ciboulette cheese teriyaki epices', a: ['salmon tataki', 'saumon tataki roll'] }],
+    ['916', 'Cheesy Roll', 7.20, { d: 'saumon grille mangue ciboulette cheese sauce teriyaki', a: ['cheesy'] }],
+    ['917', 'Sésame Roll', 7.90, { d: 'tempura de crevette avocat cheese sauce teriyaki' }],
+    ['918', 'Crispy Végé', 7.20, { d: 'avocat mangue cheese sauce teriyaki oignon jeune' }]
+  ] },
+
+  { id: 'ama', n: 'Amazing Rolls (12 pièces)', t: '', say: [], p: 12, items: [
+    ['111A', 'Tiger Roll', 11.90, { o: 'tiger', d: 'avocat cheese', a: ['tiger'] }],
+    ['130',  'Buddha Roll', 12.90, { d: 'tempura crevette avocat cheddar' }],
+    ['131',  'Ozaka Roll', 12.90, { d: 'saumon grille surimi avocat mayo spicy sauce teriyaki', a: ['ozaka', 'osaka roll', 'osaka'] }],
+    ['132',  'Fuji Roll', 12.90, { d: 'mangue avocat crevette tempura mayo spicy', a: ['fuji'] }],
+    ['133',  'Dynamite Roll', 12.90, { d: 'poulet jalapenos mayo spicy sauce teriyaki mangue avocat' }]
+  ] },
+
+  { id: 'bur', n: 'Amazing Burgers (1 pièce)', t: '', say: [], p: 1, items: [
+    ['901',  'Salmon Burger', 12.90, { d: 'avocat coriandre mayo spicy oignons frits', a: ['burger saumon', 'saumon burger'] }],
+    ['901A', 'Chicken Burger', 12.90, { d: 'avocat coriandre mayo spicy oignons frits poulet frit', a: ['burger poulet', 'poulet burger'] }],
+    ['902',  'Tuna Burger', 13.90, { d: 'avocat coriandre mayo spicy oignons frits', a: ['burger thon', 'thon burger'] }],
+    ['902A', 'Crispy Shrimps', 13.90, { d: 'avocat coriandre mayo spicy oignons frits crevettes tempura mangue', a: ['burger crevette', 'crevette burger', 'shrimp burger', 'crispy shrimp burger'] }],
+    ['903',  'Veggie Burger', 11.90, { d: 'avocat coriandre mayo spicy oignons frits', a: ['burger vegetarien'] }],
+    ['903A', 'Buddha Burger', 14.90, { d: 'riz frit panko cheddar fondu oignons frits sauce teriyaki mayo spicy saumon grille avocat coriandre' }],
+    ['904',  'Cooked Salmon Burger', 12.90, { d: 'avocat coriandre mayo spicy oignons frits', a: ['cooked salmon', 'burger saumon cuit', 'saumon cuit burger'] }],
+    ['904A', 'Dynamite Burger', 14.90, { d: 'riz frit panko jalapenos epices spicy oignons frits poulet frit mangue avocat mayo spicy coriandre' }]
+  ] },
+
+  { id: 'pok', n: 'Poké Bowl', t: 'Poké', say: ['poke bowl', 'poke ball', 'poke bol', 'pokebowl', 'pokeball', 'poke', 'bowl'], items: [
+    ['803', 'Poulet', 14.90, { d: 'avocat algues concombre ciboulette' }],
+    ['804', 'Thon cru', 16.90, { d: 'avocat algues concombre ciboulette' }],
+    ['805', 'Saumon cru', 14.90, { d: 'avocat algues concombre ciboulette' }],
+    ['806', 'Anguille grillée', 15.90, { d: 'avocat algues concombre ciboulette', a: ['anguille'] }]
+  ] },
+
+  { id: 'bao', n: 'Bao (1 pièce)', t: 'Bao', say: ['bao bun', 'bao'], p: 1, items: [
+    ['920', 'Saumon grillé', 7.50, { d: 'avocat mayo spicy sesames', a: ['saumon'] }],
+    ['921', 'Tempura de crevettes', 7.90, { d: 'concombre mayo spicy sesames', a: ['crevette', 'crevette tempura'] }],
+    ['922', 'Poulet frit', 7.50, { d: 'concombre mayo spicy sesames', a: ['poulet'] }],
+    ['923', 'Végétarien', 7.50, { d: 'mangue avocat concombre ciboulette teriyaki mayo spicy sesames' }]
+  ] },
+
+  { id: 'des', n: 'Desserts', t: '', say: ['dessert'], items: [
+    ['104',  'Maki Nutella', 5.00, { p: 8 }],
+    ['107',  'Moelleux au chocolat noir', 5.00, { a: ['moelleux', 'moelleux chocolat', 'fondant chocolat', 'fondant'] }],
+    ['109',  'Perle de coco', 4.00, { p: 2, a: ['perle coco', 'coco'] }],
+    ['110',  'Lychee', 5.00],
+    ['110A', 'Tiger banane Nutella', 8.00, { p: 12, d: 'sauce chocolat', a: ['tiger banane', 'tiger nutella', 'banane nutella'] }],
+    ['110B', 'Gyoza pomme', 4.00, { p: 3, a: ['gyoza aux pommes', 'gyoza dessert'] }],
+    ['',     'Mochi glacé', 5.00, { id: 'mochi', p: 2, o: 'mochi', a: ['mochi', 'bubbies'] }],
+    ['',     'Takumi Original Cheesecake', 7.00, { id: 'cheesecake', a: ['cheesecake', 'cheese cake', 'takumi'] }]
+  ] }
+];
+
+/* Lectures à confirmer sur la carte papier (badge coupé ou flou sur la photo). */
+SW.A_VERIFIER = ['7', '30', '55A'];
+
+
+/* =====================================================================
+   INTERPRÉTATION : phrase dictée ou tapée  ->  lignes de commande
+   Aucun service externe : tout se passe dans la page.
+   ===================================================================== */
+(function (SW) {
+  'use strict';
+
+  /* ---------- 1. Mots ---------- */
+
+  // Variantes de transcription ramenées à un seul mot.
+  var SYN = {
+    fromage: 'cheese', chesse: 'cheese', chese: 'cheese', philadelphia: 'cheese',
+    scampi: 'crevette', scampis: 'crevette', gambas: 'crevette', gamba: 'crevette',
+    veggie: 'vegetarien', vege: 'vegetarien', veg: 'vegetarien', vegetarienne: 'vegetarien', vegan: 'vegetarien', vegetal: 'vegetarien',
+    choco: 'chocolat', chou: 'choux', ton: 'thon',
+    cuite: 'cuit', crue: 'cru', frite: 'frit', mayonnaise: 'mayo',
+    litchi: 'lychee', satay: 'sate', dorade: 'daurade', pieuvre: 'poulpe', unagi: 'anguille',
+    tigre: 'tiger', pitch: 'peach', bouda: 'buddha', buda: 'buddha', bouddha: 'buddha', budha: 'buddha',
+    gioza: 'gyoza', guioza: 'gyoza', gyosa: 'gyoza', giosa: 'gyoza', kyoza: 'gyoza', ravioli: 'gyoza',
+    temaqui: 'temaki', themaki: 'temaki', pokey: 'poke', poker: 'poke', pokai: 'poke',
+    bau: 'bao', rap: 'wrap', crispie: 'crispy', krispy: 'crispy', spicey: 'spicy',
+    californie: 'california', sprint: 'spring', nutela: 'nutella', osaka: 'ozaka',
+    chirachi: 'chirashi', shirashi: 'chirashi', tchirashi: 'chirashi', sachimi: 'sashimi',
+    boulettes: 'boulette'
+  };
+
+  // Mots vides : ignorés dans les noms.
+  var STOP = toSet('de du des d l le la les n au aux a en the of pour sur dans chez son sa ses ce cette ' +
+    'alors donc euh heu ben bon je j tu il on nous vous me te se vais va veux voudrais voudrait prends prend prendre ' +
+    'prendrai mets mettre mettez ajoute ajouter ajoutez rajoute rajouter faut faudrait aimerais aimerait souhaite ' +
+    'commande commander svp stp merci bonjour bonsoir oui ok ca sera serait tout c est y ai avoir comme aussi encore ' +
+    'portion portions part parts');
+  var SEP_WORDS = toSet('et puis ensuite');
+  var MARK_WORDS = toSet('numero num n code le la');
+  var FOIS_WORDS = toSet('fois foi x');
+  var PCS_WORDS = toSet('piece pieces pcs pc');
+  var WEAK = toSet('roll');
+
+  var UNITS = { zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9,
+    dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16 };
+  var TENS = { vingt: 20, vingts: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60,
+    septante: 70, huitante: 80, octante: 80, nonante: 90 };
+  // Lettre dite après un numéro (« quatre-vingt-cinq A »), telle que la dictée peut l'écrire.
+  var SUFFIX = { a: 'A', ah: 'A', ha: 'A', as: 'A', an: 'A', ans: 'A',
+    b: 'B', be: 'B', bee: 'B', bes: 'B',
+    c: 'C', ce: 'C', se: 'C', ces: 'C', ses: 'C' };
+
+  function toSet(s) { var o = Object.create(null); s.split(/\s+/).forEach(function (w) { if (w) o[w] = 1; }); return o; }
+
+  function deaccent(s) {
+    return String(s).toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  // Forme de base d'un mot (sans accent, singulier, synonymes fusionnés).
+  function canon(w) {
+    w = deaccent(w);
+    if (SYN[w]) w = SYN[w];
+    if (w.length > 3 && /[^s]s$/.test(w)) w = w.slice(0, -1);
+    if (w.length > 4 && /ee$/.test(w)) w = w.slice(0, -1);
+    if (SYN[w]) w = SYN[w];
+    return w;
+  }
+
+  function words(text) {
+    return deaccent(text).replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/)
+      .filter(function (w) { return w && !STOP[w]; }).map(canon);
+  }
+
+  /* ---------- 2. Index de la carte ---------- */
+
+  var ITEMS = [], BY_ID = Object.create(null), BY_CODE = Object.create(null);
+  var VOCAB = Object.create(null), VOCAB_LIST = [];
+  var PHRASES = [];     // façons de dire contenant un chiffre
+  var CAT_FIRST = Object.create(null);   // premier mot des noms de catégorie
+  var CAT_WORD = Object.create(null);    // noms de catégorie en un seul mot (« spicy », « malibu »...)
+
+  function addVocab(list) { list.forEach(function (w) { if (!VOCAB[w]) { VOCAB[w] = 1; VOCAB_LIST.push(w); } }); }
+
+  function build() {
+    ITEMS.length = 0; VOCAB_LIST.length = 0; PHRASES.length = 0;
+    [BY_ID, BY_CODE, VOCAB, CAT_FIRST, CAT_WORD].forEach(function (o) { Object.keys(o).forEach(function (k) { delete o[k]; }); });
+
+    SW.CATS.forEach(function (cat) {
+      var say = (cat.say || []).map(words).filter(function (p) { return p.length; });
+      say.forEach(function (p) { addVocab(p); CAT_FIRST[p[0]] = 1; if (p.length === 1) CAT_WORD[p[0]] = 1; });
+      cat._say = say;
+      cat.items.forEach(function (row) {
+        var x = row[3] || {};
+        var it = {
+          id: x.id || row[0], code: row[0], name: row[1], price: row[2], cat: cat,
+          pcs: x.p != null ? x.p : (cat.p || null),
+          opt: x.o || null, variants: x.v || null
+        };
+        it.label = (cat.t ? cat.t + ' ' : '') + it.name;
+        var names = [words(it.name)].concat((x.a || []).map(words));
+        it.nameSets = names.filter(function (n) { return n.length; }).map(function (n) {
+          return n.map(function (w) { return { w: w, weak: !!WEAK[w] }; });
+        });
+        var d = words(x.d || '');
+        var o = it.opt && SW.OPTIONS[it.opt];
+        if (o && o.ch) o.ch.forEach(function (c) { d = d.concat(words(c[0])); });
+        it.D = toSet(d.join(' '));
+        it.all = Object.create(null);
+        it.nameSets.forEach(function (n) { n.forEach(function (t) { it.all[t.w] = 1; }); });
+        d.forEach(function (w) { it.all[w] = 1; });
+        say.forEach(function (p) { p.forEach(function (w) { it.all[w] = 1; }); });
+        it.nameSets.forEach(function (n) { addVocab(n.map(function (t) { return t.w; })); });
+        addVocab(d);
+        (x.k || []).forEach(function (k) { PHRASES.push({ re: new RegExp('\\b' + deaccent(k).replace(/\s+/g, '\\s+') + '\\b', 'g'), id: it.id, len: k.length }); });
+        if (BY_ID[it.id]) throw new Error('Article en double dans la carte : ' + it.id);
+        BY_ID[it.id] = it;
+        if (it.code) BY_CODE[it.code.toUpperCase()] = it;
+        ITEMS.push(it);
+      });
+    });
+    PHRASES.sort(function (a, b) { return b.len - a.len; });
+  }
+
+  /* ---------- 3. Rapprochement des mots mal transcrits ---------- */
+
+  function editDistance(a, b, max) {
+    var la = a.length, lb = b.length;
+    if (Math.abs(la - lb) > max) return max + 1;
+    var prev2 = null, prev = [], cur, i, j;
+    for (j = 0; j <= lb; j++) prev[j] = j;
+    for (i = 1; i <= la; i++) {
+      cur = [i];
+      var rowMin = cur[0];
+      for (j = 1; j <= lb; j++) {
+        var cost = a.charCodeAt(i - 1) === b.charCodeAt(j - 1) ? 0 : 1;
+        var v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+        if (prev2 && i > 1 && j > 1 && a.charCodeAt(i - 1) === b.charCodeAt(j - 2) && a.charCodeAt(i - 2) === b.charCodeAt(j - 1)) {
+          v = Math.min(v, prev2[j - 2] + 1);
+        }
+        cur[j] = v;
+        if (v < rowMin) rowMin = v;
+      }
+      if (rowMin > max) return max + 1;
+      prev2 = prev; prev = cur;
+    }
+    return prev[lb];
+  }
+
+  var fixCache = Object.create(null);
+  // Un mot inconnu est rapproché du mot de la carte le plus voisin, s'il y en a un seul assez proche.
+  function fix(w) {
+    if (VOCAB[w] || w.length < 5 || /\d/.test(w)) return w;
+    if (fixCache[w] !== undefined) return fixCache[w];
+    var max = w.length >= 9 ? 2 : 1, best = null, bestD = max + 1, tie = false;
+    for (var i = 0; i < VOCAB_LIST.length; i++) {
+      var v = VOCAB_LIST[i];
+      if (v.charCodeAt(0) !== w.charCodeAt(0) || v.length < 4) continue;
+      var dd = editDistance(w, v, max);
+      if (dd < bestD) { bestD = dd; best = v; tie = false; } else if (dd === bestD && dd <= max) { tie = true; }
+    }
+    return (fixCache[w] = (best && bestD <= max && !tie) ? best : w);
+  }
+
+  /* ---------- 4. Découpage en jetons ---------- */
+
+  function codeOf(tok) { return String(tok.v) + (tok.s || ''); }
+  function isCode(tok) { return !!BY_CODE[codeOf(tok)]; }
+
+  function parseUnits(raw, j) {            // 1 à 19
+    var w = raw[j];
+    if (w === 'dix' && (raw[j + 1] === 'sept' || raw[j + 1] === 'huit' || raw[j + 1] === 'neuf')) return { v: 10 + UNITS[raw[j + 1]], n: 2 };
+    if (UNITS[w] >= 1) return { v: UNITS[w], n: 1 };
+    return null;
+  }
+  function parseBelow100(raw, j) {
+    var w = raw[j], r;
+    if (w === 'quatre' && (raw[j + 1] === 'vingt' || raw[j + 1] === 'vingts')) {
+      r = parseUnits(raw, j + 2);
+      return r ? { v: 80 + r.v, n: 2 + r.n } : { v: 80, n: 2 };
+    }
+    if (TENS[w]) {
+      var base = TENS[w];
+      if (raw[j + 1] === 'et' && (raw[j + 2] === 'un' || raw[j + 2] === 'une')) return { v: base + 1, n: 3 };
+      if (base === 60 && raw[j + 1] === 'et' && raw[j + 2] === 'onze') return { v: 71, n: 3 };
+      r = parseUnits(raw, j + 1);
+      if (r && (base === 60 || r.v <= 9)) return { v: base + r.v, n: 1 + r.n };
+      return { v: base, n: 1 };
+    }
+    return parseUnits(raw, j);
+  }
+  function parseNumberWords(raw, i) {
+    var j = i, total = 0, any = false, r;
+    var u = UNITS[raw[j]];
+    if (u >= 2 && u <= 9 && (raw[j + 1] === 'cent' || raw[j + 1] === 'cents')) { total = u * 100; j += 2; any = true; }
+    else if (raw[j] === 'cent') { total = 100; j += 1; any = true; }
+    r = parseBelow100(raw, j);
+    if (r) { total += r.v; j += r.n; any = true; }
+    else if (!any && raw[j] === 'zero') { return { v: 0, n: 1 }; }
+    return any ? { v: total, n: j - i } : null;
+  }
+
+  function two(n) { n = String(parseInt(n, 10)); return n.length < 2 ? '0' + n : n; }
+  function lex(text) {
+    // « à » avec son accent est la préposition (« 301 à emporter »), pas la lettre A d'un numéro
+    var s = deaccent(String(text).replace(/(^|[^a-zA-ZÀ-ÿ0-9])[àÀ](?![a-zA-ZÀ-ÿ0-9])/g, '$1 aprep '));
+    // un numéro de téléphone ou une heure ne doivent pas être pris pour des numéros de la carte
+    s = s.replace(/(?:\+\s?32[\s.\/-]?|\b0)\d(?:[\s.\/-]?\d){7,8}(?!\d)/g, function (m) {
+      return ' @@p' + m.replace(/\+\s?32/, '0').replace(/\D/g, '') + ' ';
+    });
+    s = s.replace(/\b(\d{1,2})\s?(?:h|:)\s?(\d{2})(?![a-z0-9])/g, function (m, h, mi) { return +h < 24 && +mi < 60 ? ' @@t' + two(h) + mi + ' ' : m; });
+    s = s.replace(/\b(\d{1,2})\s?h(?![a-z0-9])/g, function (m, h) { return +h < 24 ? ' @@t' + two(h) + '00 ' : m; });
+    PHRASES.forEach(function (p) { s = s.replace(p.re, ' @' + p.id + '@ '); });
+    s = s.replace(/n\s*[°º]/g, ' numero ');
+    s = s.replace(/(\d)\s*[x×*](?=\s|\d|$)/g, '$1 x ');
+    s = s.replace(/(^|\s)[x×*]\s*(\d)/g, '$1 x $2');
+    s = s.replace(/[,;:!?\n\r+]+/g, ' | ').replace(/\.(?!\d)/g, ' | ');
+    s = s.replace(/[^a-z0-9|@-]+/g, ' ').replace(/-/g, ' ');
+    return s.trim().split(/\s+/).filter(Boolean);
+  }
+
+  function tokenize(text) {
+    var raw = lex(text), toks = [], i = 0, m;
+    while (i < raw.length) {
+      var w = raw[i];
+      if ((m = /^@@([tp])(\d+)$/.exec(w))) {
+        toks.push(m[1] === 't' ? { t: 'META', k: 'time', v: m[2].slice(0, 2) + ':' + m[2].slice(2), raw: w } : { t: 'META', k: 'phone', v: m[2], raw: w });
+        i++; continue;
+      }
+      if ((m = /^@(.+)@$/.exec(w))) { toks.push({ t: 'ID', id: m[1], raw: w }); i++; continue; }
+      if (w === 'emporter' || w === 'livraison' || w === 'livrer' || (w === 'place' && raw[i - 1] === 'sur')) {
+        toks.push({ t: 'META', k: 'mode', v: w === 'emporter' ? 'emporter' : w === 'place' ? 'surplace' : 'livraison', raw: w }); i++; continue;
+      }
+      if (w === 'midi' || w === 'minuit') {
+        var half = raw[i + 1] === 'et' && /^demie?$/.test(raw[i + 2] || '');
+        toks.push({ t: 'META', k: 'time', v: (w === 'midi' ? '12' : '00') + (half ? ':30' : ':00'), raw: w }); i += half ? 3 : 1; continue;
+      }
+      if (w === 'nom' || w === 'telephone' || w === 'tel') { toks.push({ t: 'KEY', k: w === 'nom' ? 'name' : 'phone', raw: w }); i++; continue; }
+      if (w === '|') { toks.push({ t: 'SEP', raw: w }); i++; continue; }
+      if ((m = /^(\d+)([abc]?)$/.exec(w))) {
+        toks.push({ t: 'NUM', v: parseInt(m[1], 10), s: m[2].toUpperCase(), raw: w, digits: true }); i++; continue;
+      }
+      var num = parseNumberWords(raw, i);
+      if (num) { toks.push({ t: 'NUM', v: num.v, s: '', raw: raw.slice(i, i + num.n).join(' '), article: (w === 'un' || w === 'une') && num.n === 1 }); i += num.n; continue; }
+      if (w === 'aprep') { toks.push({ t: 'WORD', raw: 'a', stop: true, prep: true }); i++; continue; }
+      if (w === 'avec') { toks.push({ t: 'AVEC', raw: w }); i++; continue; }
+      if (w === 'sans' || (w === 'pas' && (raw[i + 1] === 'de' || raw[i + 1] === 'd'))) { toks.push({ t: 'SANS', raw: w }); i++; continue; }
+      if (SEP_WORDS[w]) { toks.push({ t: 'SEP', raw: w }); i++; continue; }
+      if (FOIS_WORDS[w]) { toks.push({ t: 'FOIS', raw: w }); i++; continue; }
+      if (PCS_WORDS[w]) { toks.push({ t: 'PCS', raw: w }); i++; continue; }
+      if (MARK_WORDS[w]) { toks.push({ t: 'MARK', raw: w }); i++; continue; }
+      toks.push({ t: 'WORD', raw: w, stop: !!STOP[w] }); i++;
+    }
+
+    // Chiffres dictés un par un avec un zéro : « trois zéro un » -> 301
+    for (i = 0; i < toks.length; i++) {
+      if (toks[i].t !== 'NUM' || toks[i].s || toks[i].v > 9) continue;
+      var j = i, str = '', hasZero = false;
+      while (j < toks.length && toks[j].t === 'NUM' && !toks[j].s && toks[j].v <= 9) { str += toks[j].v; if (toks[j].v === 0) hasZero = true; j++; }
+      if (hasZero && j - i >= 2) { toks.splice(i, j - i, { t: 'NUM', v: parseInt(str, 10), s: '', raw: str, digits: true }); }
+    }
+
+    // Heure dite en mots : « dix-neuf heures trente », « 19 heures et demie »
+    for (i = 0; i < toks.length - 1; i++) {
+      var th = toks[i], tw = toks[i + 1];
+      if (th.t !== 'NUM' || th.s || th.v > 23 || tw.t !== 'WORD' || !/^(h|heure|heures)$/.test(tw.raw)) continue;
+      var mins = 0, used = 2, tn = toks[i + 2];
+      if (tn && tn.t === 'NUM' && !tn.s && tn.v < 60) { mins = tn.v; used = 3; }
+      else if (tn && tn.t === 'SEP' && tn.raw === 'et' && toks[i + 3] && /^(demi|demie|quart)$/.test(toks[i + 3].raw)) { mins = toks[i + 3].raw === 'quart' ? 15 : 30; used = 4; }
+      toks.splice(i, used, { t: 'META', k: 'time', v: two(th.v) + ':' + two(mins), raw: 'heure' });
+    }
+    // « au nom de Dupont » : un ou deux mots qui ne sont pas sur la carte
+    for (i = 0; i < toks.length; i++) {
+      if (toks[i].t !== 'KEY') continue;
+      if (toks[i].k === 'phone') { toks.splice(i, 1); i--; continue; }
+      var parts = [], j2 = i + 1;
+      while (toks[j2] && toks[j2].t === 'WORD' && (toks[j2].stop || parts.length < 2)) {
+        if (!toks[j2].stop) { if (VOCAB[canon(toks[j2].raw)]) break; parts.push(toks[j2].raw.charAt(0).toUpperCase() + toks[j2].raw.slice(1)); }
+        j2++;
+      }
+      if (parts.length) toks.splice(i, j2 - i, { t: 'META', k: 'name', v: parts.join(' '), raw: 'nom' });
+      else { toks.splice(i, 1); i--; }
+    }
+
+    // Lettre après le numéro : « 85 a » -> 85A (seulement si ce code existe)
+    for (i = 0; i < toks.length - 1; i++) {
+      var a = toks[i], b = toks[i + 1];
+      if (a.t !== 'NUM' || a.s) continue;
+      var letter = (b.t === 'WORD' || b.t === 'MARK' || b.t === 'FOIS') ? SUFFIX[b.raw] : null;
+      if (b.t === 'FOIS' && b.raw === 'x') letter = null;
+      if (b.prep && toks[i + 2] && ((toks[i + 2].t === 'WORD' && !toks[i + 2].stop) || toks[i + 2].t === 'META')) letter = null;
+      if (letter && BY_CODE[a.v + letter]) {
+        a.s = letter; a.raw += ' ' + b.raw; toks.splice(i + 1, 1);
+        if (letter === 'C' && toks[i + 1] && toks[i + 1].raw === 'est') toks.splice(i + 1, 1);
+      }
+    }
+
+    // Mots : forme de base, mots vides retirés, rapprochement des mots mal transcrits
+    var out = [];
+    for (i = 0; i < toks.length; i++) {
+      var t = toks[i];
+      if (t.t !== 'WORD') { out.push(t); continue; }
+      if (t.stop) continue;
+      var c = canon(t.raw), nx = toks[i + 1];
+      if (!VOCAB[c] && nx && nx.t === 'WORD' && !nx.stop) {
+        var joined = canon(t.raw + nx.raw);
+        if (VOCAB[joined]) { out.push({ t: 'WORD', w: joined, raw: t.raw + ' ' + nx.raw }); i++; continue; }
+      }
+      out.push({ t: 'WORD', w: fix(c), raw: t.raw });
+    }
+    return out;
+  }
+
+  /* ---------- 5. Trouver l'article à partir de mots ---------- */
+
+  function findSeq(ws, ph) {
+    for (var i = 0; i + ph.length <= ws.length; i++) {
+      var ok = true;
+      for (var k = 0; k < ph.length; k++) if (ws[i + k] !== ph[k]) { ok = false; break; }
+      if (ok) return i;
+    }
+    return -1;
+  }
+
+  function scoreItem(it, ws) {
+    var cov = null, say = it.cat._say, i, k;
+    for (i = 0; i < say.length; i++) {
+      var pos = findSeq(ws, say[i]);
+      if (pos >= 0 && (!cov || say[i].length > cov.len)) cov = { pos: pos, len: say[i].length };
+    }
+    var covered = Object.create(null);
+    if (cov) for (k = 0; k < cov.len; k++) covered[cov.pos + k] = 1;
+    var best = null;
+    for (i = 0; i < it.nameSets.length; i++) {
+      var N = it.nameSets[i], inN = Object.create(null), m = 0, mw = 0, miss = 0, missw = 0;
+      for (k = 0; k < N.length; k++) {
+        inN[N[k].w] = 1;
+        var has = ws.indexOf(N[k].w) >= 0;
+        if (N[k].weak) { if (has) mw++; else missw++; } else { if (has) m++; else miss++; }
+      }
+      var eV = 0, eO = 0, d = 0;
+      for (k = 0; k < ws.length; k++) {
+        var w = ws[k];
+        if (inN[w] || covered[k] || WEAK[w]) continue;
+        if (it.D[w] && !CAT_WORD[w]) d++; else if (VOCAB[w]) eV++; else eO++;
+      }
+      if (m === 0 && !cov && d === 0) continue;
+      var s, exact = m > 0 && miss === 0 && missw === 0 && eV === 0;
+      if (m === 0 && !cov) s = 0.6 * d - 1.5 * eV - 0.3 * eO;      // retrouvé par un ingrédient seulement
+      else s = (cov ? 3 : 0) + 2 * m + 0.3 * mw + 0.5 * d - 1.5 * eV - 0.3 * eO - 0.6 * miss + (exact ? 1.5 : 0);
+      if (!best || s > best.s) best = { s: s, m: m, eV: eV, cat: !!cov, it: it };
+    }
+    return best;
+  }
+
+  // -> { status: 'ok', it } | { status: 'amb', cands: [it...] } | { status: 'unk' }
+  function matchWords(ws) {
+    var list = [];
+    for (var i = 0; i < ITEMS.length; i++) { var r = scoreItem(ITEMS[i], ws); if (r) list.push(r); }
+    if (!list.length) return { status: 'unk' };
+    list.sort(function (a, b) { return b.s - a.s; });
+    var top = list[0], second = list[1];
+    if (top.s >= 2 && top.eV === 0 && top.m >= 1 && (!second || top.s - second.s >= 1.2)) return { status: 'ok', it: top.it, s: top.s };
+    var floor = Math.max(0.4, top.s - 2.5), limit = (top.m === 0 && top.cat) ? 14 : 8;
+    var cands = list.filter(function (c) { return c.s >= floor; }).slice(0, limit).map(function (c) { return c.it; });
+    return cands.length ? { status: 'amb', cands: cands } : { status: 'unk' };
+  }
+
+  // Plusieurs articles dits à la suite sans « et » : on cherche un découpage où chaque morceau est clair.
+  function splitWords(ws) {
+    var n = ws.length;
+    if (n < 2 || n > 12) return null;
+    var best = [{ parts: [], s: 0 }];        // le moins de morceaux possible, puis le meilleur score
+    for (var j = 1; j <= n; j++) {
+      best[j] = null;
+      for (var i = 0; i < j; i++) {
+        if (!best[i]) continue;
+        var r = matchWords(ws.slice(i, j));
+        if (r.status !== 'ok') continue;
+        var cnt = best[i].parts.length + 1, sc = best[i].s + r.s;
+        if (!best[j] || cnt < best[j].parts.length || (cnt === best[j].parts.length && sc > best[j].s)) {
+          best[j] = { parts: best[i].parts.concat([{ it: r.it, ws: ws.slice(i, j) }]), s: sc };
+        }
+      }
+    }
+    return best[n] && best[n].parts.length > 1 ? best[n].parts : null;
+  }
+
+  /* ---------- 6. Options et variantes ---------- */
+
+  function optionDef(it) { return it.opt ? SW.OPTIONS[it.opt] : null; }
+
+  // Options citées dans les mots (« tiger roll poulet », « chirashi saumon avocat »)
+  function pickOptions(it, ws) {
+    var def = optionDef(it), picked = [];
+    if (!def || !def.ch) return picked;
+    def.ch.forEach(function (c, idx) {
+      var need = words(c[0]);
+      if (need.length && need.every(function (w) { return ws.indexOf(w) >= 0; })) picked.push(idx);
+    });
+    if (def.mode === 'one' && picked.length > 1) picked = [picked[0]];
+    if (def.max && picked.length > def.max) picked = picked.slice(0, def.max);
+    return picked;
+  }
+
+  function variantBySize(it, n) {
+    if (!it.variants) return -1;
+    for (var i = 0; i < it.variants.length; i++) if (parseInt(it.variants[i][0], 10) === n) return i;
+    return -1;
+  }
+
+  /* ---------- 7. Analyse d'une phrase ---------- */
+
+  function parse(text) {
+    build._once();
+    var toks = tokenize(text), out = [];
+    var buf = [], bufRaw = [];
+    var pendQty = null, pendFois = false, pendVar = null, pendNote = '';
+    var last = null, fresh = false, segItemFirst = null, mark = false, pendTok = null, meta = {};
+
+    function entryFor(it, qty, explicit, fromCode, heard) {
+      var e = { type: 'item', id: it.id, qty: qty, qtyExplicit: explicit, fromCode: !!fromCode,
+        variant: null, opts: [], note: '', check: false, heard: heard };
+      return e;
+    }
+    function push(e) {
+      if (pendNote && e.type === 'item') { e.note = pendNote; pendNote = ''; }
+      if (pendVar != null && e.type === 'item') {
+        var vi = variantBySize(BY_ID[e.id], pendVar);
+        if (vi >= 0) e.variant = vi;
+        pendVar = null;
+      }
+      out.push(e); last = e; fresh = true;
+      if (segItemFirst === null) segItemFirst = true;
+    }
+    function takeQty() {
+      var q = { qty: pendQty == null ? 1 : pendQty, explicit: pendQty != null, fois: pendFois };
+      pendQty = null; pendFois = false;
+      return q;
+    }
+    function consistentWithLast(ws) {
+      if (pendQty != null || !last || !fresh || last.type !== 'item' || !last.fromCode) return false;
+      var it = BY_ID[last.id];
+      return ws.every(function (w) { return it.all[w] || WEAK[w]; });
+    }
+    function applyWordsTo(e, ws) {
+      var it = BY_ID[e.id], picked = pickOptions(it, ws);
+      if (picked.length) e.opts = picked;
+    }
+    function flush() {
+      if (!buf.length) return;
+      var ws = buf, heard = bufRaw.join(' ');
+      buf = []; bufRaw = [];
+      if (consistentWithLast(ws)) { applyWordsTo(last, ws); return; }
+      if (optionWordsOnly(ws)) { addOptions(last, pickOptions(BY_ID[last.id], ws)); return; }
+      var qtyTok = pendTok; pendTok = null;
+      var q = takeQty();
+      var r = matchWords(ws);
+      if (qtyTok && !qtyTok.article && q.qty > 1 && isCode(qtyTok)) q.codeLike = codeOf(qtyTok);
+      if (r.status === 'ok') { pushNamed(r.it, ws, q, heard); return; }
+      var parts = splitWords(ws);
+      if (parts) {
+        parts.forEach(function (p, idx) { pushNamed(p.it, p.ws, idx === 0 ? q : { qty: 1, explicit: false }, p.ws.join(' ')); });
+        return;
+      }
+      if (r.status === 'amb') {
+        push({ type: 'amb', cands: r.cands.map(function (it) { return it.id; }), qty: q.qty, heard: heard, words: ws });
+      } else {
+        push({ type: 'unk', qty: q.qty, heard: heard });
+      }
+    }
+    // « sushi world mixte, riz » ou « mochi mangue et vanille » : la suite ne nomme que des options
+    function optionWordsOnly(ws) {
+      if (pendQty != null || !last || last.type !== 'item') return false;
+      var it = BY_ID[last.id], def = optionDef(it);
+      if (!def || !def.ch) return false;
+      var optTok = Object.create(null);
+      def.ch.forEach(function (c) { words(c[0]).forEach(function (w) { optTok[w] = 1; }); });
+      return ws.every(function (w) { return optTok[w]; }) && pickOptions(it, ws).length > 0;
+    }
+    function addOptions(e, picked) {
+      var def = optionDef(BY_ID[e.id]), merged = e.opts.slice();
+      picked.forEach(function (p) { if (merged.indexOf(p) < 0) merged.push(p); });
+      if (def.mode === 'one') merged = [picked[0]];
+      if (def.max && merged.length > def.max) merged = merged.slice(0, def.max);
+      e.opts = merged;
+    }
+    function pushNamed(it, ws, q, heard) {
+      var e = entryFor(it, q.qty, q.explicit, false, heard);
+      applyWordsTo(e, ws);
+      // « 2 salade de choux » : 2 est aussi le numéro de cet article
+      if (q.codeLike && q.codeLike === it.code) e.check = true;
+      // « six sashimis saumon » : 6 est plus probablement la taille que la quantité
+      if (it.variants && q.explicit && !q.fois) {
+        var vi = variantBySize(it, q.qty);
+        if (vi >= 0) { e.variant = vi; e.qty = 1; e.qtyExplicit = false; e.check = true; }
+      }
+      push(e);
+    }
+    function pushCode(tok, qty, explicit) {
+      var it = BY_CODE[codeOf(tok)];
+      push(entryFor(it, qty, explicit, true, tok.raw));
+    }
+    function emitNumberAsCode(tok) {
+      flush();
+      var q = takeQty();
+      if (isCode(tok)) { pushCode(tok, q.qty, q.explicit); return; }
+      // « 285 » dit d'une traite pour « deux, 85 »
+      var str = String(tok.v);
+      for (var len = 1; len <= 2 && !q.explicit; len++) {
+        var qty = parseInt(str.slice(0, len), 10), rest = str.slice(len) + (tok.s || '');
+        if (qty >= 1 && qty <= 10 && rest.charAt(0) !== '0' && BY_CODE[rest]) {
+          var e = entryFor(BY_CODE[rest], qty, true, true, tok.raw);
+          e.check = true; push(e); return;
+        }
+      }
+      push({ type: 'unk', qty: q.qty, heard: tok.raw });
+    }
+    function setVariant(e, n) {
+      var vi = variantBySize(BY_ID[e.id], n);
+      if (vi >= 0) { e.variant = vi; return true; }
+      return false;
+    }
+    function lastHasOpenVariant(n) {
+      return last && fresh && last.type === 'item' && BY_ID[last.id].variants && last.variant == null &&
+        variantBySize(BY_ID[last.id], n) >= 0;
+    }
+    function bufIsVariantItem(n) {
+      if (!buf.length) return false;
+      var r = matchWords(buf);
+      return r.status === 'ok' && variantBySize(r.it, n) >= 0;
+    }
+
+    for (var i = 0; i < toks.length; i++) {
+      var t = toks[i], nx = toks[i + 1], nx2 = toks[i + 2];
+      var marked = mark; mark = false;
+
+      if (t.t === 'SEP') { flush(); fresh = false; segItemFirst = null; continue; }
+      if (t.t === 'META') { flush(); fresh = false; segItemFirst = null; pendQty = null; meta[t.k] = t.v; continue; }
+      if (t.t === 'MARK') { mark = true; continue; }
+      if (t.t === 'ID') { flush(); var q0 = takeQty(); push(entryFor(BY_ID[t.id], q0.qty, q0.explicit, true, t.raw)); continue; }
+
+      if (t.t === 'WORD') {
+        buf.push(t.w); bufRaw.push(t.raw);
+        if (segItemFirst === null) segItemFirst = true;
+        continue;
+      }
+
+      if (t.t === 'PCS') { continue; }
+
+      if (t.t === 'FOIS') {
+        // « california saumon x 2 »
+        if (nx && nx.t === 'NUM' && !nx.s) {
+          flush();
+          if (last && fresh && !last.qtyExplicit) { last.qty = nx.v; last.qtyExplicit = true; i++; }
+        }
+        continue;
+      }
+
+      if (t.t === 'AVEC') {
+        flush();
+        var def = last && fresh && last.type === 'item' ? optionDef(BY_ID[last.id]) : null;
+        var took = false;
+        if (def && def.ch) {
+          var j = i + 1, ws2 = [];
+          while (toks[j] && (toks[j].t === 'WORD' || (toks[j].t === 'SEP' && toks[j].raw === 'et'))) {
+            if (toks[j].t === 'WORD') ws2.push(toks[j].w);
+            j++;
+          }
+          // on ne prend que les mots qui sont des options de cet article
+          var it0 = BY_ID[last.id], used = 0, k = i + 1, mine = [];
+          while (k < j) {
+            if (toks[k].t === 'WORD') { if (it0.D[toks[k].w]) { mine.push(toks[k].w); used = k - i; } else break; }
+            k++;
+          }
+          var picked = pickOptions(it0, mine);
+          if (picked.length) { addOptions(last, picked); i += used; took = true; }
+        }
+        if (!took) { fresh = false; segItemFirst = null; }
+        continue;
+      }
+
+      if (t.t === 'SANS') {
+        flush();
+        var note = ['sans'], j2 = i + 1, count = 0;
+        while (toks[j2] && toks[j2].t === 'WORD' && count < 3) {
+          if (count >= 1 && CAT_FIRST[toks[j2].w] && toks[j2].w !== 'sauce') break;
+          note.push(toks[j2].raw); count++; j2++;
+          if (toks[j2] && toks[j2].t === 'SANS') { note.push('sans'); j2++; count = 0; }
+          else if (toks[j2] && toks[j2].t === 'WORD' && toks[j2].raw === 'ni') { note.push('ni'); j2++; count = 0; }
+        }
+        if (note.length > 1) {
+          var txt = note.join(' ');
+          if (last && last.type === 'item') last.note = last.note ? last.note + ', ' + txt : txt;
+          else pendNote = pendNote ? pendNote + ', ' + txt : txt;
+        }
+        i = j2 - 1;
+        continue;
+      }
+
+      /* ----- NUM ----- */
+      // « 12 pièces » : taille (sashimi)
+      if (nx && nx.t === 'PCS' && !t.s && !marked) {
+        flush();
+        if (!(last && fresh && last.type === 'item' && setVariant(last, t.v))) pendVar = t.v;
+        i++; continue;
+      }
+      // « 2 fois ... », « 2 x 85 », « 85A x 2 »
+      if (nx && nx.t === 'FOIS' && !marked) {
+        if (nx2 && nx2.t === 'NUM') {
+          var a = t, b = nx2, qty = null, codeTok = null;
+          if (a.s) { codeTok = a; qty = b.s ? null : b.v; }
+          else if (b.s) { qty = a.v; codeTok = b; }
+          else if (a.v <= 10 && isCode(b)) { qty = a.v; codeTok = b; }
+          else if (isCode(a) && b.v <= 50) { codeTok = a; qty = b.v; }
+          else if (isCode(b)) { qty = a.v; codeTok = b; }
+          if (codeTok && qty && isCode(codeTok)) { flush(); takeQty(); pushCode(codeTok, qty, true); i += 2; continue; }
+        }
+        if (!t.s) {
+          flush();
+          var after = toks[i + 2];
+          var endOrSep = !after || after.t === 'SEP';
+          if (last && fresh && !last.qtyExplicit && (endOrSep || segItemFirst)) { last.qty = t.v; last.qtyExplicit = true; }
+          else { pendQty = t.v; pendFois = true; if (segItemFirst === null) segItemFirst = false; }
+          i++; continue;
+        }
+      }
+      if (marked || t.s) { emitNumberAsCode(t); continue; }
+      // « sashimi saumon 12 » : taille sans le mot « pièces »
+      if (!buf.length && lastHasOpenVariant(t.v) && !(nx && nx.t === 'WORD')) { setVariant(last, t.v); continue; }
+      if (buf.length && bufIsVariantItem(t.v) && !(nx && (nx.t === 'WORD' || nx.t === 'NUM'))) { flush(); setVariant(last, t.v); continue; }
+      if (buf.length) flush();
+      // quantité devant un numéro : « deux 85A »
+      if (pendQty == null && nx && nx.t === 'NUM' && t.v >= 1 && t.v <= 10 && (nx.s || isCode(nx))) {
+        flush(); pendQty = t.v; pendFois = false; if (segItemFirst === null) segItemFirst = false; continue;
+      }
+      if (pendQty == null && nx && nx.t === 'MARK' && nx2 && (nx2.t === 'NUM' || nx2.t === 'WORD') && t.v >= 1 && t.v <= 10) {
+        flush(); pendQty = t.v; pendFois = false; if (segItemFirst === null) segItemFirst = false; continue;
+      }
+      // quantité devant un nom : « deux california saumon »
+      if (pendQty == null && nx && (nx.t === 'WORD' || nx.t === 'ID') && t.v >= 1 && (t.v <= 10 || (!isCode(t) && t.v <= 99))) {
+        flush(); pendQty = t.v; pendTok = t; pendFois = false; if (segItemFirst === null) segItemFirst = false; continue;
+      }
+      emitNumberAsCode(t);
+    }
+    flush();
+
+    // Regroupe les lignes identiques
+    var merged = [];
+    out.forEach(function (e) {
+      if (e.type === 'item') {
+        for (var k = 0; k < merged.length; k++) {
+          var o = merged[k];
+          if (o.type === 'item' && o.id === e.id && o.variant === e.variant && o.note === e.note &&
+              o.opts.join() === e.opts.join() && !o.check && !e.check) { o.qty += e.qty; return; }
+        }
+      }
+      merged.push(e);
+    });
+    merged.meta = meta;
+    return merged;
+  }
+
+  /* ---------- 8. Recherche (saisie au clavier) ---------- */
+
+  function search(text, limit) {
+    build._once();
+    limit = limit || 8;
+    var q = deaccent(text).trim(), m;
+    if (!q) return [];
+    if ((m = /^(\d+)\s*([abc]?)$/.exec(q))) {
+      var pre = m[1] + m[2].toUpperCase();
+      return ITEMS.filter(function (it) { return it.code && it.code.indexOf(pre) === 0; })
+        .sort(function (a, b) { return a.code.length - b.code.length || parseInt(a.code, 10) - parseInt(b.code, 10) || (a.code < b.code ? -1 : 1); })
+        .slice(0, limit);
+    }
+    var qs = deaccent(q).replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(function (w) { return w && !STOP[w]; }).map(canon);
+    if (!qs.length) return [];
+    var res = [];
+    ITEMS.forEach(function (it) {
+      var nameToks = Object.keys(it.all), score = 0;
+      for (var i = 0; i < qs.length; i++) {
+        var w = qs[i], bestW = 0;
+        if (it.code && it.code.toLowerCase() === w) bestW = 4;
+        for (var k = 0; k < nameToks.length && bestW < 3; k++) {
+          var tkn = nameToks[k];
+          if (tkn.indexOf(w) !== 0) continue;
+          var inName = it.nameSets[0].some(function (x) { return x.w === tkn; });
+          var inCat = it.cat._say.some(function (p) { return p.indexOf(tkn) >= 0; });
+          bestW = Math.max(bestW, inName ? 3 : inCat ? 2.5 : it.D[tkn] ? 1 : 2);
+        }
+        if (!bestW) return;
+        score += bestW;
+      }
+      res.push({ it: it, s: score - it.nameSets[0].length * 0.05 });
+    });
+    res.sort(function (a, b) { return b.s - a.s; });
+    return res.slice(0, limit).map(function (r) { return r.it; });
+  }
+
+  var built = false;
+  build._once = function () { if (!built) { build(); built = true; } };
+  SW.rebuildMenu = function () { built = false; fixCache = Object.create(null); build._once(); };
+
+  SW.parse = parse;
+  SW.search = search;
+  SW.item = function (id) { build._once(); return BY_ID[id] || null; };
+  SW.items = function () { build._once(); return ITEMS; };
+  SW.optionDef = optionDef;
+  SW.deaccent = deaccent;
+  SW._dbg = { tokenize: function (t) { build._once(); return tokenize(t); }, matchWords: function (t) { build._once(); return matchWords(words(t).map(fix)); }, vocab: function () { build._once(); return VOCAB_LIST; }, fix: function (w) { build._once(); return fix(canon(w)); } };
+})(SW);
+
+
+/* =====================================================================
+   TICKET : commande -> lignes à imprimer -> texte, aperçu, XML Epson
+   ===================================================================== */
+(function (SW) {
+  'use strict';
+
+  function money(n) { return (Math.round(n * 100) / 100).toFixed(2).replace('.', ','); }
+
+  /* ---------- prix et état d'une ligne ---------- */
+
+  function unitPrice(line) {
+    if (line.type === 'free') return line.price;
+    if (line.type !== 'item') return null;
+    var it = SW.item(line.id);
+    if (!it) return null;
+    var p = it.price;
+    if (it.variants) { if (line.variant == null) return null; p = it.variants[line.variant][1]; }
+    var def = SW.optionDef(it);
+    if (def && def.ch) (line.opts || []).forEach(function (i) { if (def.ch[i] && def.ch[i][2]) p += def.ch[i][2]; });
+    return p;
+  }
+
+  // Ce qu'il reste à préciser sur une ligne ('' si rien).
+  function missing(line) {
+    if (line.type === 'amb') return 'choisir l\'article';
+    if (line.type === 'unk') return 'pas compris';
+    if (line.type === 'free') return (line.name && line.price >= 0) ? '' : 'nom et prix';
+    var it = SW.item(line.id);
+    if (!it) return 'article inconnu';
+    if (it.variants && line.variant == null) return 'choisir la taille';
+    var def = SW.optionDef(it);
+    if (def && def.req && !(line.opts && line.opts.length)) return 'choisir : ' + def.label.toLowerCase();
+    return '';
+  }
+
+  function lineLabel(line) {
+    if (line.type === 'free') return line.name;
+    var it = SW.item(line.id);
+    var s = it.label;
+    if (it.variants && line.variant != null) s += ' ' + it.variants[line.variant][0];
+    return s;
+  }
+
+  function totals(order) {
+    var sum = 0, count = 0, todo = 0;
+    order.lines.forEach(function (l) {
+      if (missing(l)) { todo++; return; }
+      var p = unitPrice(l);
+      sum += p * l.qty; count += l.qty;
+    });
+    var fee = order.mode === 'livraison' && order.fee > 0 ? order.fee : 0;
+    return { items: sum, fee: fee, total: sum + fee, count: count, todo: todo };
+  }
+
+  /* ---------- texte imprimable ---------- */
+
+  var TYPO = { '’': '\'', '‘': '\'', '“': '"', '”': '"', '«': '"', '»': '"', '–': '-', '—': '-', '…': '...',
+    '€': 'EUR', '×': 'x', '·': '-', '•': '-', '°': 'o', 'œ': 'oe', 'Œ': 'OE', 'æ': 'ae', 'Æ': 'AE', '\u00a0': ' ', '\u202f': ' ' };
+
+  function clean(s, keepAccents) {
+    s = String(s == null ? '' : s).replace(/[’‘“”«»–—…€×·•°œŒæÆ\u00a0\u202f]/g, function (c) { return TYPO[c]; });
+    if (!keepAccents) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    // l'imprimante ne connaît que l'alphabet latin : tout le reste devient « ? »
+    return s.replace(keepAccents ? /[^\x20-\x7e\u00c0-\u00ff]/g : /[^\x20-\x7e]/g, '?').replace(/[@\[\]\\^`{|}~#]/g, ' ');
+  }
+
+  function wrap(text, width) {
+    var out = [], line = '';
+    String(text).split(/\s+/).forEach(function (w) {
+      while (w.length > width) {            // mot plus long que la ligne
+        if (line) { out.push(line); line = ''; }
+        out.push(w.slice(0, width)); w = w.slice(width);
+      }
+      if (!line) line = w;
+      else if (line.length + 1 + w.length <= width) line += ' ' + w;
+      else { out.push(line); line = w; }
+    });
+    if (line) out.push(line);
+    return out.length ? out : [''];
+  }
+
+  var MODES = { emporter: 'A EMPORTER', livraison: 'LIVRAISON', surplace: 'SUR PLACE' };
+  var DAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  function stamp(ts) {
+    var d = new Date(ts);
+    return DAYS[d.getDay()] + ' ' + two(d.getDate()) + '/' + two(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + two(d.getHours()) + ':' + two(d.getMinutes());
+  }
+
+  /* Construit les lignes du ticket. Chaque ligne : { text, align, dw, dh, em } déjà coupée à la bonne largeur,
+     ou { hr: true }. cols = caractères par ligne en taille normale. */
+  function buildTicket(order, st) {
+    var cols = st.cols || 48, keep = !!st.accents, rows = [];
+    function c(s) { return clean(s, keep); }
+    // pre = retrait de la première ligne ; indent = retrait des lignes suivantes (par défaut le même)
+    function text(s, o) {
+      o = o || {};
+      var w = o.dw ? Math.floor(cols / 2) : cols, pre = o.pre || '', ind = o.indent != null ? o.indent : pre;
+      wrap(c(s), w - Math.max(pre.length, ind.length)).forEach(function (ln, i) {
+        rows.push({ text: (i ? ind : pre) + ln, align: o.align || 'left', dw: !!o.dw, dh: !!o.dh, em: !!o.em });
+      });
+    }
+    function pair(left, right, o) {
+      o = o || {};
+      var w = o.dw ? Math.floor(cols / 2) : cols, r = c(right), ind = o.indent || '';
+      var avail = Math.max(8, w - r.length - 1), parts = wrap(c(left), avail);
+      parts.forEach(function (ln, i) {
+        if (i) ln = ind + ln;
+        if (i === 0) ln = ln + new Array(Math.max(1, w - ln.length - r.length) + 1).join(' ') + r;
+        rows.push({ text: ln, align: 'left', dw: !!o.dw, dh: !!o.dh, em: !!o.em });
+      });
+    }
+    function hr() { rows.push({ hr: true }); }
+
+    if (st.shop) text(st.shop.toUpperCase(), { align: 'center', dw: true, dh: true, em: true });
+    text(order.test ? 'TEST D\'IMPRESSION' : 'COMMANDE TELEPHONE', { align: 'center', em: true });
+    text((order.n ? 'No ' + order.n + ' - ' : '') + stamp(order.printedAt || Date.now()), { align: 'center' });
+    hr();
+    if (!order.test) {
+      text(MODES[order.mode] + (order.time ? ' ' + order.time : ''), { dw: true, dh: true, em: true });
+      if (order.name) text('Nom : ' + order.name, { em: true });
+      if (order.phone) text('Tel : ' + order.phone);
+      if (order.mode === 'livraison' && order.address) text('Adresse : ' + order.address, { indent: '  ' });
+      hr();
+    }
+
+    var t = totals(order);
+    order.lines.forEach(function (l) {
+      if (missing(l)) return;
+      var it = l.type === 'item' ? SW.item(l.id) : null;
+      var code = it && it.code ? '(' + it.code + ') ' : '';
+      pair(l.qty + ' x ' + code + lineLabel(l), money(unitPrice(l) * l.qty), { dh: !!st.big, em: !!st.big, indent: '    ' });
+      if (it) {
+        var def = SW.optionDef(it);
+        if (def && def.auto) text(def.auto, { pre: '    ' });
+        else if (def && def.ch) {
+          var chosen = (l.opts || []).map(function (i) { return def.ch[i]; }).filter(Boolean);
+          if (it.opt === 'cr1') text('+ ' + (chosen.length ? chosen[0][1].toLowerCase() : 'choux ou riz ?'), { pre: '    ' });
+          else if (chosen.length) {
+            text((it.opt === 'avo' ? '+ ' : def.label + ' : ') +
+              chosen.map(function (ch) { return ch[1] + (ch[2] ? ' ' + money(ch[2]) : ''); }).join(', '), { pre: '    ', indent: '      ' });
+          }
+        }
+      }
+      if (l.note) text('>> ' + l.note, { em: true, pre: '    ', indent: '       ' });
+    });
+    hr();
+    if (t.fee) pair('Livraison', money(t.fee));
+    if (!order.test) {
+      pair('TOTAL', money(t.total) + ' EUR', { dw: true, dh: true, em: true });
+      text(t.count + (t.count > 1 ? ' articles' : ' article'));
+    }
+    if (order.remark) { text('Remarque : ' + order.remark, { em: true, indent: '  ' }); }
+    if (order.test) {
+      if (keep) { text('Accents : é è ê à â ç ù î ô'); text('Si la ligne du dessus est illisible, coupe les accents dans les reglages.'); }
+      else text('Accents coupes (reglage). Tout est lisible ? Alors c\'est bon.');
+    }
+    if (st.footer) text(st.footer, { align: 'center' });
+    return rows;
+  }
+
+  /* ---------- sorties ---------- */
+
+  function ticketText(rows, cols) {
+    return rows.map(function (r) {
+      if (r.hr) return new Array(cols + 1).join('-');
+      var w = r.dw ? Math.floor(cols / 2) : cols;
+      if (r.align === 'center') return new Array(Math.max(0, Math.floor((w - r.text.length) / 2)) + 1).join(' ') + r.text;
+      return r.text;
+    }).join('\n');
+  }
+
+  function escXml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function escHtml(s) { return escXml(s).replace(/'/g, '&#39;'); }
+
+  // XML ePOS-Print d'Epson (le même pour l'appli TM Print Assistant et pour l'envoi direct par le réseau)
+  function ticketXml(rows, st) {
+    var cols = st.cols || 48, copies = Math.max(1, Math.min(3, st.copies || 1));
+    var body = '';
+    rows.forEach(function (r) {
+      if (r.hr) { body += '<text align="left" dw="false" dh="false" em="false">' + new Array(cols + 1).join('-') + '&#10;</text>'; return; }
+      body += '<text align="' + r.align + '" dw="' + !!r.dw + '" dh="' + !!r.dh + '" em="' + !!r.em + '">' + escXml(r.text) + '&#10;</text>';
+    });
+    body += '<text align="left" dw="false" dh="false" em="false"/><feed line="3"/><cut type="feed"/>';
+    var xml = '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print"><text lang="fr"/><text smooth="true"/>';
+    for (var i = 0; i < copies; i++) xml += body;
+    return xml + '</epos-print>';
+  }
+
+  function ticketHtml(rows, cols) {
+    return rows.map(function (r) {
+      if (r.hr) return '<div class="tk-row">' + new Array(cols + 1).join('-') + '</div>';
+      var cls = 'tk-row' + (r.dh ? ' dh' : '') + (r.dw ? ' dw' : '') + (r.em ? ' em' : '') + (r.align === 'center' ? ' ctr' : '');
+      return '<div class="' + cls + '"><span>' + escHtml(r.text || ' ') + '</span></div>';
+    }).join('');
+  }
+
+  // Lien qui ouvre l'appli Epson TM Print Assistant avec le ticket à imprimer
+  function tmpaUrl(xml, returnUrl) {
+    var q = 'ver=1&data-type=eposprintxml&data=' + encodeURIComponent(xml);
+    if (returnUrl) q = 'success=' + encodeURIComponent(returnUrl) + '&' + q;
+    return 'tmprintassistant://tmprintassistant.epson.com/print?' + q;
+  }
+
+  // Envoi direct à l'imprimante par le réseau (service ePOS-Print intégré à l'imprimante)
+  function eposRequest(host, xml) {
+    var h = String(host || '').trim().replace(/\/+$/, '');
+    if (!/^https?:\/\//i.test(h)) h = 'http://' + h;
+    return {
+      url: h + '/cgi-bin/epos/service.cgi?devid=local_printer&timeout=10000',
+      headers: { 'Content-Type': 'text/xml; charset=utf-8', 'If-Modified-Since': 'Thu, 01 Jan 1970 00:00:00 GMT', 'SOAPAction': '""' },
+      body: '<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>' + xml + '</s:Body></s:Envelope>'
+    };
+  }
+
+  var EPOS_ERRORS = {
+    EPTR_COVER_OPEN: 'le capot de l\'imprimante est ouvert', EPTR_REC_EMPTY: 'il n\'y a plus de papier',
+    EPTR_CUTTER: 'le massicot est bloqué', EPTR_MECHANICAL: 'problème mécanique sur l\'imprimante',
+    EPTR_UNRECOVERABLE: 'l\'imprimante doit être éteinte puis rallumée', EPTR_AUTOMATICAL: 'l\'imprimante est en pause (surchauffe), réessaie dans un instant',
+    DeviceNotFound: 'l\'imprimante ne répond pas sous ce nom (devid)', SchemaError: 'le ticket a été refusé par l\'imprimante', EX_TIMEOUT: 'l\'imprimante n\'a pas répondu à temps'
+  };
+
+  SW.money = money; SW.unitPrice = unitPrice; SW.missing = missing; SW.lineLabel = lineLabel; SW.totals = totals;
+  SW.buildTicket = buildTicket; SW.ticketText = ticketText; SW.ticketXml = ticketXml; SW.ticketHtml = ticketHtml;
+  SW.tmpaUrl = tmpaUrl; SW.eposRequest = eposRequest; SW.EPOS_ERRORS = EPOS_ERRORS; SW.escHtml = escHtml; SW.cleanText = clean;
+})(SW);
+
+
+/* =====================================================================
+   L'APPLI : saisie (voix ou clavier), correction, aperçu, impression
+   ===================================================================== */
+(function (SW) {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = SW.escHtml;
+
+  /* ---------- mémoire de l'appareil (réglages, commande en cours, tickets imprimés) ---------- */
+  var mem = {};
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem(k); if (v != null) return JSON.parse(v); } catch (e) { /* stockage indisponible */ } return k in mem ? mem[k] : d; },
+    set: function (k, v) { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* idem */ } }
+  };
+
+  var DEFAULTS = { shop: 'Sushi World', footer: '', printMode: 'app', ip: '', cols: 48, copies: 1, big: true, accents: false, lang: 'fr-BE', autoReturn: true };
+  var st = Object.assign({}, DEFAULTS, store.get('cmd.settings', {}));
+  var hist = store.get('cmd.hist', []);
+  var order = store.get('cmd.draft', null) || newOrder();
+  var uidSeq = Date.now();
+  var lastBatch = null;          // ce que le dernier ajout a changé, pour « Annuler »
+  var flashUids = {};
+
+  function newOrder() { return { lines: [], mode: 'emporter', time: '', name: '', phone: '', address: '', fee: '', remark: '', n: null, printedAt: null }; }
+  function uid() { return 'l' + (++uidSeq); }
+  function saveDraft() { store.set('cmd.draft', order); }
+  function saveSettings() { store.set('cmd.settings', st); }
+  function euro(n) { return SW.money(n) + '\u00a0€'; }
+  function num(v) { var n = parseFloat(String(v).replace(',', '.').replace(/[^0-9.]/g, '')); return isFinite(n) ? n : 0; }
+  function dayKey(ts) { var d = new Date(ts); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function hhmm(ts) { var d = new Date(ts); return (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes(); }
+
+  /* ---------- lignes ---------- */
+
+  function findLine(id) { for (var i = 0; i < order.lines.length; i++) if (order.lines[i].uid === id) return order.lines[i]; return null; }
+  function sameItem(a, b) {
+    return a.type === 'item' && b.type === 'item' && a.id === b.id && a.variant === b.variant && (a.note || '') === (b.note || '') &&
+      (a.opts || []).join() === (b.opts || []).join() && !a.check && !b.check;
+  }
+
+  // Ajoute ce que l'interprétation a trouvé ; renvoie le nombre de lignes à préciser.
+  function addEntries(entries) {
+    var batch = [], ask = 0;
+    entries.forEach(function (e) {
+      var line;
+      if (e.type === 'item') line = { uid: uid(), type: 'item', id: e.id, qty: e.qty, variant: e.variant, opts: e.opts || [], note: e.note || '', check: !!e.check };
+      else if (e.type === 'amb') line = { uid: uid(), type: 'amb', cands: e.cands, qty: e.qty, heard: e.heard };
+      else line = { uid: uid(), type: 'unk', qty: e.qty || 1, heard: e.heard };
+      var twin = null;
+      if (line.type === 'item') order.lines.forEach(function (l) { if (!twin && sameItem(l, line)) twin = l; });
+      if (twin) { twin.qty += line.qty; batch.push({ uid: twin.uid, add: line.qty }); flashUids[twin.uid] = 1; }
+      else { order.lines.push(line); batch.push({ uid: line.uid, add: null }); flashUids[line.uid] = 1; }
+      if (SW.missing(twin || line)) ask++;
+    });
+    lastBatch = batch;
+    saveDraft(); render();
+    return ask;
+  }
+
+  function undoBatch() {
+    if (!lastBatch) return;
+    lastBatch.forEach(function (b) {
+      var l = findLine(b.uid);
+      if (!l) return;
+      if (b.add != null && l.qty > b.add) l.qty -= b.add;
+      else order.lines.splice(order.lines.indexOf(l), 1);
+    });
+    lastBatch = null;
+    $('heard').hidden = true;
+    saveDraft(); render();
+  }
+
+  function shorten(t) { return t.length > 64 ? t.slice(0, 61) + '…' : t; }
+  function handlePhrase(text) {
+    text = String(text || '').trim();
+    if (!text) return;
+    var entries = SW.parse(text);
+    var box = $('heard');
+    box.hidden = false;
+    // « à emporter pour 19h30 au nom de Dupont » : reporté dans les cases du bas
+    var meta = entries.meta || {}, noted = [];
+    if (meta.mode) { order.mode = meta.mode; noted.push({ emporter: 'à emporter', livraison: 'livraison', surplace: 'sur place' }[meta.mode]); }
+    if (meta.time) { order.time = meta.time; noted.push(meta.time); }
+    if (meta.name) { order.name = meta.name; noted.push(meta.name); }
+    if (meta.phone) { order.phone = meta.phone.replace(/^(\d{4})(\d{2})(\d{2})(\d{2})$/, '$1 $2 $3 $4').replace(/^(\d{2})(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4'); noted.push(order.phone); }
+    if (noted.length) { saveDraft(); renderInfos(); renderTotals(); }
+    var notedTxt = noted.length ? ' Noté : ' + esc(noted.join(', ')) + '.' : '';
+    if (!entries.length && noted.length) {
+      box.className = 'heard'; $('heardText').innerHTML = notedTxt.trim(); $('btnUndo').hidden = true; lastBatch = null;
+      return;
+    }
+    if (!entries.length) {
+      box.className = 'heard none';
+      $('heardText').innerHTML = 'Rien reconnu dans <q>' + esc(shorten(text)) + '</q>. Essaie avec le numéro.';
+      $('btnUndo').hidden = true; lastBatch = null;
+      return;
+    }
+    var ask = addEntries(entries);
+    var n = entries.length;
+    box.className = 'heard' + (ask ? ' none' : '');
+    $('heardText').innerHTML = '<q>' + esc(shorten(text)) + '</q> : ' + n + (n > 1 ? ' lignes ajoutées' : ' ligne ajoutée') + (ask ? ', dont ' + ask + ' à préciser' : '') + '.' + notedTxt;
+    $('btnUndo').hidden = false;
+  }
+
+  /* ---------- affichage ---------- */
+
+  function badge(it, small) {
+    return it && it.code ? '<span class="badge' + (small ? ' sm' : '') + '">' + esc(it.code) + '</span>' : '<span class="badge none' + (small ? ' sm' : '') + '" aria-hidden="true"></span>';
+  }
+  function itemName(it, line) {
+    var pcs = it.pcs ? it.pcs + (it.pcs > 1 ? ' pièces' : ' pièce') : '';
+    if (it.variants) pcs = line && line.variant != null ? it.variants[line.variant][0] : '';
+    return '<span class="nm">' + (it.cat.t ? '<b>' + esc(it.cat.t) + '</b> ' : '') + (it.cat.t ? esc(it.name) : '<b>' + esc(it.name) + '</b>') +
+      (pcs ? '<small>' + esc(pcs) + '</small>' : '') + '</span>';
+  }
+  var ICON = {
+    minus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>',
+    bin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'
+  };
+
+  function lineHtml(l) {
+    var fl = flashUids[l.uid] ? ' flash' : '';
+    if (l.type === 'item' && !SW.item(l.id)) l = { uid: l.uid, type: 'unk', heard: 'article ' + l.id + ' (plus sur la carte)', qty: l.qty };
+    if (l.type === 'amb' || l.type === 'unk') {
+      var h = '<li class="line ask' + fl + '" data-uid="' + l.uid + '">';
+      if (l.type === 'amb') {
+        h += '<p class="q">' + (l.qty > 1 ? l.qty + ' × ' : '') + '<q>' + esc(l.heard) + '</q> : lequel ?</p><div class="cands">';
+        l.cands.forEach(function (id) {
+          var it = SW.item(id); if (!it) return;
+          var p = it.variants ? 'dès ' + euro(it.variants[0][1]) : euro(it.price);
+          h += '<button type="button" class="cand" data-act="pick" data-id="' + esc(id) + '">' + badge(it, true) + itemName(it) + '<span class="price">' + p + '</span></button>';
+        });
+        h += '</div><div class="tools"><p>Aucun de ceux-là ? Supprime et redis-le avec le numéro.</p>';
+      } else {
+        h += '<p class="q">Pas compris : <q>' + esc(l.heard) + '</q></p><div class="tools"><p>Redis-le avec le numéro, ou tape le début du nom.</p>';
+      }
+      return h + '<button type="button" class="del" data-act="del" aria-label="Supprimer cette ligne">' + ICON.bin + '</button></div></li>';
+    }
+
+    var it = l.type === 'item' ? SW.item(l.id) : null;
+    var miss = SW.missing(l), price = SW.unitPrice(l);
+    var html = '<li class="line' + (miss ? ' need' : '') + fl + '" data-uid="' + l.uid + '"><div class="line-main">';
+    if (it) html += badge(it) + itemName(it, l);
+    else html += '<span class="badge none" aria-hidden="true"></span><span class="nm"><b>' + esc(l.name) + '</b><small>hors carte</small></span>';
+    html += price == null ? '<span class="price na">à préciser</span>' : '<span class="price">' + euro(price * l.qty) + '</span>';
+    html += '</div>';
+
+    if (it && it.variants) {
+      html += '<div class="chips"><span class="lab">Taille</span>';
+      it.variants.forEach(function (v, i) {
+        html += '<button type="button" class="chip" data-act="var" data-i="' + i + '" aria-pressed="' + (l.variant === i) + '">' + esc(v[0]) + ' <span class="cp">' + SW.money(v[1]) + ' €</span></button>';
+      });
+      html += '</div>';
+    }
+    var def = it ? SW.optionDef(it) : null;
+    if (def && def.ch) {
+      html += '<div class="chips"><span class="lab">' + esc(def.label) + '</span>';
+      def.ch.forEach(function (c, i) {
+        html += '<button type="button" class="chip" data-act="opt" data-i="' + i + '" aria-pressed="' + ((l.opts || []).indexOf(i) >= 0) + '">' + esc(c[1]) + (c[2] ? ' <span class="cp">+' + SW.money(c[2]) + ' €</span>' : '') + '</button>';
+      });
+      html += '</div>';
+    } else if (def && def.auto) {
+      html += '<div class="chips"><span class="lab">Choux et riz offerts</span></div>';
+    }
+    if (l.check) {
+      html += '<div class="checkme"><span>Quantité entendue : ' + l.qty + '. C\'est bien ça ?</span><button type="button" class="mini" data-act="okcheck">Oui</button></div>';
+    }
+    html += '<div class="tools"><div class="stepper">' +
+      '<button type="button" data-act="dec" aria-label="Un de moins">' + ICON.minus + '</button><output aria-label="Quantité">' + l.qty + '</output>' +
+      '<button type="button" data-act="inc" aria-label="Un de plus">' + ICON.plus + '</button></div>' +
+      '<input class="note" data-note aria-label="Note pour cet article" placeholder="Note" value="' + esc(l.note || '') + '" autocomplete="off">' +
+      '<button type="button" class="del" data-act="del" aria-label="Supprimer cette ligne">' + ICON.bin + '</button></div></li>';
+    return html;
+  }
+
+  function renderTotals() {
+    var t = SW.totals(order);
+    $('sum').textContent = euro(t.total);
+    var c = $('count');
+    if (t.todo) { c.className = 'todo'; c.textContent = t.todo + (t.todo > 1 ? ' lignes à préciser' : ' ligne à préciser'); }
+    else { c.className = ''; c.textContent = t.count ? t.count + (t.count > 1 ? ' articles' : ' article') + (t.fee ? ', livraison comprise' : '') : 'Aucun article'; }
+    $('btnPrint').disabled = !order.lines.length;
+  }
+
+  function render() {
+    $('lines').innerHTML = order.lines.map(lineHtml).join('');
+    flashUids = {};
+    $('empty').hidden = order.lines.length > 0;
+    $('btnClear').hidden = order.lines.length === 0;
+    $('orderNo').textContent = order.n ? 'n° ' + order.n : '';
+    renderTotals();
+  }
+
+  function renderInfos() {
+    Array.prototype.forEach.call($('modes').children, function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-mode') === order.mode)); });
+    $('delivery').hidden = order.mode !== 'livraison';
+    $('fTime').value = order.time || ''; $('fName').value = order.name || ''; $('fPhone').value = order.phone || '';
+    $('fAddr').value = order.address || ''; $('fFee').value = order.fee || ''; $('fRemark').value = order.remark || '';
+  }
+
+  /* ---------- gestes sur les lignes ---------- */
+
+  $('lines').addEventListener('click', function (ev) {
+    var btn = ev.target.closest('[data-act]'); if (!btn) return;
+    var li = btn.closest('.line'), l = findLine(li.getAttribute('data-uid')); if (!l) return;
+    var act = btn.getAttribute('data-act'), i = parseInt(btn.getAttribute('data-i'), 10);
+    if (act === 'inc') l.qty++;
+    else if (act === 'dec') { if (l.qty > 1) l.qty--; else order.lines.splice(order.lines.indexOf(l), 1); }
+    else if (act === 'del') order.lines.splice(order.lines.indexOf(l), 1);
+    else if (act === 'okcheck') l.check = false;
+    else if (act === 'var') l.variant = i;
+    else if (act === 'opt') {
+      var def = SW.optionDef(SW.item(l.id)), cur = (l.opts || []).slice(), at = cur.indexOf(i);
+      if (at >= 0) cur.splice(at, 1);
+      else if (def.mode === 'one') cur = [i];
+      else { cur.push(i); if (def.max && cur.length > def.max) cur.shift(); }
+      l.opts = cur;
+    } else if (act === 'pick') {
+      var idx = order.lines.indexOf(l);
+      order.lines[idx] = { uid: l.uid, type: 'item', id: btn.getAttribute('data-id'), qty: l.qty || 1, variant: null, opts: [], note: '', check: false };
+      flashUids[l.uid] = 1;
+    }
+    lastBatch = null; $('heard').hidden = true;
+    saveDraft(); render();
+  });
+  $('lines').addEventListener('input', function (ev) {
+    if (!ev.target.hasAttribute('data-note')) return;
+    var l = findLine(ev.target.closest('.line').getAttribute('data-uid'));
+    if (l) { l.note = ev.target.value; saveDraft(); }
+  });
+
+  /* ---------- saisie au clavier et suggestions ---------- */
+
+  var say = $('say');
+  function suggest() {
+    var box = $('sugg'), text = say.value.trim();
+    // « 2 cali » : 2 est la quantité ; « 1 b » reste le numéro 1B
+    var m = /^(\d{1,2})\s*(?:x|fois)?\s+(\D.+)$/i.exec(text), qty = 1, q = text;
+    if (m && +m[1] >= 1 && +m[1] <= 10) { qty = +m[1]; q = m[2]; }
+    if (!text || /[,;.\n+]|\s(et|puis)\s/.test(text)) { box.hidden = true; box.innerHTML = ''; return; }
+    var res = SW.search(q, 6);
+    if (!res.length) { box.hidden = true; box.innerHTML = ''; return; }
+    box.innerHTML = res.map(function (it) {
+      var p = it.variants ? 'dès ' + SW.money(it.variants[0][1]) : SW.money(it.price);
+      return '<li><button type="button" data-id="' + esc(it.id) + '" data-qty="' + qty + '">' + badge(it, true) + itemName(it) + '<span class="pr">' + (qty > 1 ? qty + ' × ' : '') + p + '</span></button></li>';
+    }).join('');
+    box.hidden = false;
+  }
+  say.addEventListener('input', suggest);
+  say.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); submitText(); } });
+  $('sugg').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-id]'); if (!b) return;
+    addEntries([{ type: 'item', id: b.getAttribute('data-id'), qty: parseInt(b.getAttribute('data-qty'), 10) || 1, variant: null, opts: [], note: '' }]);
+    $('heard').hidden = true; lastBatch = null;
+    say.value = ''; suggest(); say.focus();
+  });
+  function submitText() {
+    var t = say.value;
+    if (!t.trim()) { say.focus(); return; }
+    say.value = ''; suggest();
+    handlePhrase(t);
+  }
+  $('btnAdd').addEventListener('click', submitText);
+  $('btnUndo').addEventListener('click', undoBatch);
+
+  /* ---------- dictée par le navigateur (quand il la propose) ---------- */
+
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var rec = null, wantListen = false, lastErr = null;
+
+  function hint(text, warn) {
+    var h = $('micHint'); h.hidden = !text; h.textContent = text || ''; h.className = 'hint' + (warn ? ' warn' : '');
+  }
+  function micUi() {
+    var on = !!rec || wantListen;
+    $('btnMic').classList.toggle('on', on);
+    $('btnMic').setAttribute('aria-pressed', String(on));
+    $('micLabel').textContent = on ? 'Arrêter' : 'Dicter';
+    if (!on) { $('live').hidden = true; $('live').textContent = ''; }
+    else if (!$('live').textContent) { $('live').hidden = false; $('live').textContent = 'J\'écoute…'; }
+  }
+  function stopListening() { wantListen = false; if (rec) { try { rec.stop(); } catch (e) { /* déjà arrêté */ } } micUi(); }
+  function keyboardFallback(why) {
+    hint((why ? why + ' ' : '') + 'Touche le champ ci-dessus puis le micro du clavier pour dicter, ou tape les numéros.', true);
+    say.focus();
+  }
+  function startRec(again) {
+    try {
+      rec = new SR();
+      rec.lang = st.lang; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+      rec.onresult = function (ev) {
+        var fin = '', inter = '';
+        for (var i = ev.resultIndex; i < ev.results.length; i++) {
+          if (ev.results[i].isFinal) fin += ev.results[i][0].transcript + ' '; else inter += ev.results[i][0].transcript;
+        }
+        $('live').hidden = false; $('live').textContent = inter || 'J\'écoute…';
+        if (fin.trim()) handlePhrase(fin);
+      };
+      rec.onerror = function (ev) { lastErr = ev.error; };
+      rec.onend = function () {
+        rec = null;
+        var err = lastErr; lastErr = null;
+        if (err === 'language-not-supported' && st.lang !== 'fr-FR') { st.lang = 'fr-FR'; saveSettings(); err = null; }
+        if (err === 'not-allowed' || err === 'service-not-allowed') { wantListen = false; keyboardFallback('Le micro n\'est pas autorisé pour cette page.'); }
+        else if (err === 'audio-capture') { wantListen = false; keyboardFallback('Micro indisponible (un appel est peut-être en cours).'); }
+        else if (err === 'network') { wantListen = false; keyboardFallback('La dictée du navigateur a besoin d\'Internet.'); }
+        else if (err === 'no-speech' || err === 'aborted') { wantListen = false; }
+        if (wantListen) { setTimeout(function () { if (wantListen && !rec) startRec(true); }, 200); }
+        micUi();
+      };
+      rec.start();
+      hint('');
+    } catch (e) {
+      rec = null; wantListen = false;
+      if (!again) keyboardFallback('La dictée intégrée ne démarre pas ici.');   // une relance refusée s'arrête sans bruit
+    }
+    micUi();
+  }
+  $('btnMic').addEventListener('click', function () {
+    if (rec || wantListen) { stopListening(); return; }
+    if (!SR) { keyboardFallback('Ce navigateur n\'a pas de dictée intégrée.'); return; }
+    wantListen = true; startRec();
+  });
+
+  /* ---------- infos de la commande ---------- */
+
+  $('modes').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-mode]'); if (!b) return;
+    order.mode = b.getAttribute('data-mode'); saveDraft(); renderInfos(); renderTotals();
+  });
+  [['fTime', 'time'], ['fName', 'name'], ['fPhone', 'phone'], ['fAddr', 'address'], ['fFee', 'fee'], ['fRemark', 'remark']].forEach(function (p) {
+    $(p[0]).addEventListener('input', function () {
+      order[p[1]] = p[1] === 'fee' ? (this.value.trim() ? num(this.value) : '') : this.value;
+      saveDraft(); if (p[1] === 'fee') renderTotals();
+    });
+  });
+  document.querySelector('.quick').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-plus]'); if (!b) return;
+    var d = new Date(Date.now() + parseInt(b.getAttribute('data-plus'), 10) * 60000);
+    d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5, 0, 0);
+    order.time = hhmm(d.getTime()); $('fTime').value = order.time; saveDraft();
+  });
+
+  /* ---------- feuilles ---------- */
+
+  function openSheet(id) { $(id).hidden = false; var f = $(id).querySelector('[data-close]'); if (f) f.focus(); }
+  function closeSheets() { Array.prototype.forEach.call(document.querySelectorAll('.sheet'), function (s) { s.hidden = true; }); }
+  document.addEventListener('click', function (ev) {
+    if (ev.target.closest('[data-close]') || (ev.target.classList && ev.target.classList.contains('sheet'))) closeSheets();
+  });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeSheets(); });
+
+  // « Tout effacer » demande une seconde pression
+  var clearArmed = 0;
+  $('btnClear').addEventListener('click', function () {
+    var b = this;
+    if (Date.now() - clearArmed < 3500) { order = newOrder(); lastBatch = null; $('heard').hidden = true; b.textContent = 'Tout effacer'; clearArmed = 0; saveDraft(); render(); renderInfos(); return; }
+    clearArmed = Date.now(); b.textContent = 'Toucher encore pour tout effacer';
+    setTimeout(function () { if (clearArmed && Date.now() - clearArmed >= 3400) { b.textContent = 'Tout effacer'; clearArmed = 0; } }, 3500);
+  });
+
+  // article hors carte
+  $('btnFree').addEventListener('click', function () { $('freeName').value = ''; $('freePrice').value = ''; $('freeQty').value = '1'; openSheet('shFree'); $('freeName').focus(); });
+  $('btnFreeAdd').addEventListener('click', function () {
+    var name = $('freeName').value.trim(), price = num($('freePrice').value), qty = Math.max(1, parseInt($('freeQty').value, 10) || 1);
+    if (!name) { $('freeName').focus(); return; }
+    var line = { uid: uid(), type: 'free', name: name, price: price, qty: qty, note: '' };
+    order.lines.push(line); flashUids[line.uid] = 1; lastBatch = null; $('heard').hidden = true;
+    saveDraft(); render(); closeSheets();
+  });
+
+  /* ---------- parcourir la carte (ajout au doigt, et contrôle des prix) ---------- */
+
+  $('btnMenu').addEventListener('click', function () {
+    var box = $('menuList');
+    if (!box.innerHTML) {
+      var doubt = SW.A_VERIFIER || [];
+      box.innerHTML = SW.CATS.map(function (cat) {
+        return '<details class="cat"><summary><span>' + esc(cat.n) + '</span><span class="n">' + cat.items.length + '</span></summary><ul class="sugg flat">' +
+          cat.items.map(function (row) {
+            var it = SW.item((row[3] && row[3].id) || row[0]);
+            var p = it.variants ? it.variants.map(function (v) { return SW.money(v[1]); }).join(' / ') : SW.money(it.price);
+            var warn = doubt.indexOf(it.code) >= 0 ? '<small class="doubt">numéro à vérifier sur la carte</small>' : '';
+            return '<li><button type="button" data-id="' + esc(it.id) + '">' + badge(it, true) +
+              '<span class="nm">' + esc(it.name) + (it.pcs && !it.variants ? '<small>' + it.pcs + (it.pcs > 1 ? ' pièces' : ' pièce') + '</small>' : '') + warn + '</span><span class="pr">' + p + '</span></button></li>';
+          }).join('') + '</ul></details>';
+      }).join('');
+    }
+    menuFoot(); openSheet('shMenu');
+  });
+  function menuFoot() { var t = SW.totals(order); $('menuSum').textContent = order.lines.length ? t.count + (t.count > 1 ? ' articles' : ' article') + ' pour ' + euro(t.total) : 'Touche un article pour l\'ajouter'; }
+  $('menuList').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-id]'); if (!b) return;
+    addEntries([{ type: 'item', id: b.getAttribute('data-id'), qty: 1, variant: null, opts: [], note: '' }]);
+    $('heard').hidden = true; lastBatch = null;
+    b.classList.remove('added'); void b.offsetWidth; b.classList.add('added');
+    menuFoot();
+  });
+
+  /* ---------- impression ---------- */
+
+  var standalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  var hosted = /^https?:$/.test(location.protocol);
+  var sending = null;            // commande en cours d'envoi (celle de l'aperçu, ou un ancien ticket)
+
+  function nextNumber() {
+    var c = store.get('cmd.counter', { day: '', n: 0 }), today = dayKey(Date.now());
+    if (c.day !== today) c = { day: today, n: 0 };
+    c.n++; store.set('cmd.counter', c);
+    return c.n;
+  }
+  function remember(o) {
+    var key = dayKey(o.printedAt) + '#' + o.n, snap = JSON.parse(JSON.stringify(o));
+    hist = hist.filter(function (h) { return h.key !== key; });
+    hist.unshift({ key: key, n: o.n, ts: o.printedAt, total: SW.totals(o).total, order: snap });
+    hist = hist.slice(0, 60);
+    store.set('cmd.hist', hist);
+  }
+  function showPreview(o) {
+    var rows = SW.buildTicket(o, st);
+    $('preview').className = 'tk c' + st.cols;
+    $('preview').innerHTML = SW.ticketHtml(rows, st.cols);
+  }
+  function printMsg(text, kind) { var m = $('printMsg'); m.hidden = !text; m.className = 'msg ' + (kind || ''); m.innerHTML = text || ''; }
+
+  $('btnPrint').addEventListener('click', function () {
+    if (!order.lines.length) return;
+    var t = SW.totals(order), w = $('printWarn');
+    sending = order;
+    showPreview(order);
+    w.hidden = !t.todo;
+    w.textContent = t.todo ? (t.todo > 1 ? t.todo + ' lignes restent à préciser (en orange) : elles ne sont pas sur le ticket.' : 'Une ligne reste à préciser (en orange) : elle n\'est pas sur le ticket.') : '';
+    $('btnSend').disabled = t.todo > 0 || t.count === 0;
+    $('printGo').hidden = false; $('printAfter').hidden = true; printMsg('');
+    openSheet('shPrint');
+  });
+
+  var APP_LINKS = 'Rien ne s\'est passé ? Installe l\'appli Epson TM Print Assistant (<a href="https://apps.apple.com/app/id1324935555" target="_blank" rel="noopener">iPhone</a>, ' +
+    '<a href="https://play.google.com/store/apps/details?id=com.epson.tmassistant" target="_blank" rel="noopener">Android</a>) et choisis-y l\'imprimante.';
+
+  // Envoie une commande à l'imprimante selon le réglage. done(ok, messageHtml)
+  function sendTicket(o, done) {
+    var rows = SW.buildTicket(o, st), xml = SW.ticketXml(rows, st);
+    if (st.printMode === 'net') {
+      if (!st.ip) { done(false, 'Indique l\'adresse IP de l\'imprimante dans les réglages.'); return; }
+      var rq = SW.eposRequest(st.ip, xml), ctl = window.AbortController ? new AbortController() : null;
+      var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 12000);
+      var opts = { method: 'POST', headers: rq.headers, body: rq.body, mode: 'cors', signal: ctl ? ctl.signal : undefined };
+      // Chrome : une adresse IP privée est acceptée telle quelle depuis une page https ; un nom d'hôte doit être déclaré « réseau local »
+      var hostOnly = st.ip.replace(/^https?:\/\//i, '').split(/[:\/]/)[0];
+      if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(hostOnly) && hostOnly !== 'localhost') opts.targetAddressSpace = 'local';
+      fetch(rq.url, opts)
+        .then(function (r) { return r.text(); })
+        .then(function (txt) {
+          clearTimeout(timer);
+          if (/success\s*=\s*"(true|1)"/.test(txt)) { done(true, 'Ticket imprimé.'); return; }
+          var code = (/code\s*=\s*"([^"]*)"/.exec(txt) || [])[1] || '';
+          done(false, 'L\'imprimante a refusé : ' + esc(SW.EPOS_ERRORS[code] || code || 'réponse inattendue') + '.');
+        })
+        .catch(function () {
+          clearTimeout(timer);
+          done(false, 'Imprimante injoignable à l\'adresse ' + esc(st.ip) + '. Vérifie que le téléphone est sur le Wi-Fi du restaurant. ' +
+            'Si ce navigateur bloque l\'accès direct, choisis « Appli Epson » dans les réglages.');
+        });
+      return;
+    }
+    if (st.printMode === 'sys') {
+      $('printArea').innerHTML = '<div class="tk">' + SW.ticketHtml(rows, st.cols) + '</div>';
+      try { window.print(); done(true, 'Envoyé à l\'impression du navigateur.'); }
+      catch (e) { done(false, 'L\'impression du navigateur n\'est pas disponible ici.'); }
+      return;
+    }
+    // par l'appli Epson : la page lui passe le ticket par un lien
+    var back = '';
+    if (st.autoReturn && hosted && !standalone && !o.test) back = location.origin + location.pathname + '?imprime=' + o.n;
+    try { window.location.href = SW.tmpaUrl(xml, back); } catch (e) { /* lien refusé (aperçu, navigateur d'ordinateur) */ }
+    done(null, 'Ticket passé à l\'appli Epson. ' + APP_LINKS);
+  }
+
+  function afterSend(ok, html) {
+    printMsg(html, ok === false ? 'warn' : ok ? 'ok' : '');
+    $('printGo').hidden = ok !== false;          // en cas d'échec, on peut renvoyer tout de suite
+    $('printAfter').hidden = ok === false;
+    $('btnSend').disabled = false;
+  }
+  $('btnSend').addEventListener('click', function () {
+    var o = sending; if (!o) return;
+    if (!o.n) o.n = nextNumber();
+    o.printedAt = Date.now();
+    if (o === order) { saveDraft(); render(); }
+    remember(o);
+    showPreview(o);
+    this.disabled = true; printMsg('Envoi…');
+    sendTicket(o, afterSend);
+  });
+  $('btnAgain').addEventListener('click', function () { if (sending) { printMsg('Envoi…'); sendTicket(sending, afterSend); } });
+  $('btnNew').addEventListener('click', function () {
+    if (sending === order) { order = newOrder(); lastBatch = null; $('heard').hidden = true; saveDraft(); render(); renderInfos(); }
+    sending = null; closeSheets(); window.scrollTo(0, 0);
+  });
+
+  /* ---------- tickets déjà imprimés ---------- */
+
+  $('btnHist').addEventListener('click', function () {
+    var today = dayKey(Date.now());
+    hist = store.get('cmd.hist', hist);
+    $('histEmpty').hidden = hist.length > 0;
+    $('histList').innerHTML = hist.map(function (h, i) {
+      var o = h.order, d = new Date(h.ts), when = (dayKey(h.ts) === today ? '' : d.getDate() + '/' + (d.getMonth() + 1) + ' ') + hhmm(h.ts);
+      var what = o.lines.filter(function (l) { return !SW.missing(l); }).map(function (l) {
+        var it = l.type === 'item' ? SW.item(l.id) : null; return l.qty + '× ' + (it ? (it.code || it.name) : l.name);
+      }).join(', ');
+      return '<li><div class="top"><span class="who"><b>n° ' + h.n + '</b>' + (o.name ? ' ' + esc(o.name) : '') + '</span><span>' + when + '</span><span class="price">' + euro(h.total) + '</span></div>' +
+        '<p class="sub">' + esc(what) + '</p><div class="row"><button type="button" class="mini" data-re="' + i + '">Réimprimer</button>' +
+        '<button type="button" class="mini" data-load="' + i + '">Reprendre pour corriger</button></div></li>';
+    }).join('');
+    openSheet('shHist');
+  });
+  $('histList').addEventListener('click', function (ev) {
+    var re = ev.target.closest('[data-re]'), ld = ev.target.closest('[data-load]');
+    if (re) {
+      var h = hist[+re.getAttribute('data-re')]; if (!h) return;
+      sending = JSON.parse(JSON.stringify(h.order));
+      closeSheets(); showPreview(sending);
+      $('printWarn').hidden = true; $('btnSend').disabled = false; $('printGo').hidden = false; $('printAfter').hidden = true; printMsg('');
+      openSheet('shPrint');
+    } else if (ld) {
+      var hh = hist[+ld.getAttribute('data-load')]; if (!hh) return;
+      if (order.lines.length && ld.getAttribute('data-armed') !== '1') { ld.setAttribute('data-armed', '1'); ld.textContent = 'Remplacer la commande en cours ?'; return; }
+      order = JSON.parse(JSON.stringify(hh.order));
+      order.lines.forEach(function (l) { l.uid = uid(); });
+      lastBatch = null; $('heard').hidden = true; saveDraft(); render(); renderInfos(); closeSheets();
+    }
+  });
+
+  /* ---------- réglages ---------- */
+
+  var MODE_HELP = {
+    app: 'Le ticket passe par l\'appli gratuite d\'Epson installée sur le téléphone. Fonctionne sur iPhone et Android.',
+    net: 'La page parle directement à l\'imprimante. Demande un navigateur qui autorise l\'accès au réseau local (Chrome récent) : à essayer avec le ticket de test.',
+    sys: 'Ouvre la fenêtre d\'impression habituelle. Pour un ordinateur où l\'imprimante Epson est installée.'
+  };
+  function fillSettings() {
+    $('sMode').value = st.printMode; $('sIp').value = st.ip; $('sReturn').checked = !!st.autoReturn; $('sShop').value = st.shop; $('sFooter').value = st.footer;
+    $('sCols').value = String(st.cols); $('sCopies').value = String(st.copies); $('sBig').checked = !!st.big; $('sAccents').checked = !!st.accents; $('sLang').value = st.lang;
+    $('sIpWrap').hidden = st.printMode !== 'net'; $('sReturnWrap').hidden = st.printMode !== 'app';
+    $('sModeHelp').textContent = MODE_HELP[st.printMode];
+    var n = SW.items().length;
+    $('about').textContent = n + ' articles de la carte en mémoire. ' + (hosted ? '' : 'Page ouverte hors ligne ou en aperçu : la dictée intégrée et le lien vers l\'appli Epson demandent une adresse https.');
+  }
+  $('btnSet').addEventListener('click', function () { fillSettings(); $('testMsg').hidden = true; openSheet('shSet'); });
+  $('shSet').addEventListener('change', function () {
+    st.printMode = $('sMode').value; st.ip = $('sIp').value.trim(); st.autoReturn = $('sReturn').checked; st.shop = $('sShop').value.trim(); st.footer = $('sFooter').value.trim();
+    st.cols = parseInt($('sCols').value, 10); st.copies = parseInt($('sCopies').value, 10); st.big = $('sBig').checked; st.accents = $('sAccents').checked; st.lang = $('sLang').value;
+    saveSettings(); fillSettings();
+  });
+  $('btnTest').addEventListener('click', function () {
+    var test = { test: true, n: null, printedAt: Date.now(), mode: 'emporter', lines: [{ uid: 't', type: 'item', id: '85A', qty: 2, variant: null, opts: [], note: 'essai' }] };
+    var m = $('testMsg'); m.hidden = false; m.className = 'msg'; m.textContent = 'Envoi…';
+    sendTicket(test, function (ok, html) { m.className = 'msg ' + (ok === false ? 'warn' : ok ? 'ok' : ''); m.innerHTML = html; });
+  });
+
+  /* ---------- démarrage ---------- */
+
+  window.addEventListener('storage', function (ev) {
+    if (ev.key === 'cmd.draft') { order = store.get('cmd.draft', null) || newOrder(); lastBatch = null; $('heard').hidden = true; closeSheets(); render(); renderInfos(); }
+    else if (ev.key === 'cmd.hist') hist = store.get('cmd.hist', []);
+    else if (ev.key === 'cmd.settings') st = Object.assign({}, DEFAULTS, store.get('cmd.settings', {}));
+  });
+
+  render(); renderInfos();
+  if (!SR) hint('Pour dicter : touche le champ puis le micro du clavier. Tu peux aussi taper les numéros.');
+
+  // Retour de l'appli Epson après impression (lien « success »)
+  var back = /[?&]imprime=(\d+)/.exec(location.search);
+  if (back) {
+    try { history.replaceState(null, '', location.pathname); } catch (e) { /* sans importance */ }
+    if (order.n && String(order.n) === back[1] && order.lines.length) {
+      sending = order; showPreview(order);
+      $('printWarn').hidden = true; $('printGo').hidden = true; $('printAfter').hidden = false;
+      printMsg('L\'appli Epson a rendu la main pour le ticket n° ' + order.n + '.', 'ok');
+      openSheet('shPrint');
+    }
+  }
+
+  SW._app = { state: function () { return order; }, settings: function () { return st; }, handlePhrase: handlePhrase };
+})(SW);
+
+</script>
+</body>
+</html>
