@@ -84,6 +84,28 @@ details.cat[open] summary { border-bottom: 1px solid var(--rule); }
 .sugg button.added { animation: flash 0.9s ease-out; }
 .doubt { color: var(--saumon) !important; font-weight: 600; }
 
+/* ----- la carte en cours de modification ----- */
+#menuList { display: grid; gap: 8px; }
+.panel header .text-btn { min-height: 40px; border-color: var(--ink); margin-right: 6px; }
+.hint.lead { margin: 0 2px 4px; font-size: 15.5px; color: var(--ink); }
+.tag { display: inline-block !important; margin-top: 4px !important; padding: 1px 8px; border-radius: 9px; font-size: 12.5px !important; font-weight: 650; background: var(--wasabi-bg); color: #2F5213 !important; }
+.tag.hid { background: #ECE8EA; color: var(--ink-2) !important; }
+.sugg button.off .badge { background: #B9B3B6; }
+.sugg button.off .t, .sugg button.off .pr { text-decoration: line-through; color: var(--ink-2); }
+.sugg button.addrow { color: var(--framboise); font-weight: 650; gap: 8px; padding-left: 20px; }
+.two.numname { grid-template-columns: 104px minmax(0, 1fr); }
+#shItem .panel { box-shadow: 0 -10px 30px rgba(46, 42, 43, .28); }
+#menuTools .row { display: flex; gap: 8px; margin-bottom: 10px; }
+#menuTools .row .btn { flex: 1; min-height: 46px; }
+#menuTools textarea { display: block; width: 100%; margin-bottom: 10px; border: 2px solid var(--inox-d); border-radius: 12px; padding: 8px 10px; font: 13px/1.35 var(--mono); resize: none; background: var(--paper); }
+#menuTools textarea:focus { outline: none; border-color: var(--framboise); }
+#menuTools .btn-main { width: 100%; margin-bottom: 10px; }
+#menuTools .msg { margin-bottom: 10px; background: #F1EEF0; }
+#menuTools .msg.ok { background: var(--wasabi-bg); }
+#menuTools .msg.warn { background: var(--saumon-bg); }
+#menuTools .link { margin-bottom: 6px; }
+#menuEditInfo { font-size: 15px; color: var(--ink-2); }
+
 .heard { margin-top: 10px; display: flex; align-items: center; gap: 10px; background: var(--wasabi-bg); color: #2F5213; border-radius: 12px; padding: 8px 8px 8px 12px; font-size: 15px; }
 .heard.none { background: var(--saumon-bg); color: #8A3A12; }
 .heard p { flex: 1; margin: 0; min-width: 0; }
@@ -329,7 +351,7 @@ h3.sec { margin: 6px 0 -4px; font-size: 15px; color: var(--ink-2); font-weight: 
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="hFree">
     <header><h2 id="hFree">Article hors carte</h2><button class="icon-btn" data-close aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
     <div class="body">
-      <label class="field">Nom sur le ticket <input id="freeName" autocomplete="off" placeholder="Ex. : Coca-Cola 33 cl"></label>
+      <label class="field">Nom sur le ticket <input id="freeName" autocomplete="off" placeholder="Ex. : Sac isotherme"></label>
       <div class="two">
         <label class="field">Prix à l'unité (€) <input id="freePrice" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
         <label class="field">Quantité <input id="freeQty" inputmode="numeric" autocomplete="off" value="1"></label>
@@ -339,12 +361,55 @@ h3.sec { margin: 6px 0 -4px; font-size: 15px; color: var(--ink-2); font-weight: 
   </div>
 </div>
 
-<!-- La carte -->
+<!-- La carte : ajouter au doigt, ou la modifier -->
 <div class="sheet" id="shMenu" hidden>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="hMenu">
-    <header><h2 id="hMenu">La carte</h2><button class="icon-btn" data-close aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
-    <div class="body" id="menuList" style="gap:8px"></div>
-    <div class="foot"><div class="row" style="align-items:center"><span id="menuSum" style="flex:1.4"></span><button class="btn btn-main" data-close type="button">Terminé</button></div></div>
+    <header><h2 id="hMenu">La carte</h2><button class="text-btn" id="btnMenuEdit" type="button">Modifier</button><button class="icon-btn" data-close aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="body" id="menuBody" style="gap:8px">
+      <p class="hint lead" id="menuLead" hidden>Touche un article pour changer son nom, son prix ou son numéro. Tout est enregistré sur cet appareil.</p>
+      <div id="menuList"></div>
+      <details class="help" id="menuTools" hidden>
+        <summary>Garder mes modifications, ou les mettre sur un autre appareil</summary>
+        <p>« Copier » met toutes tes modifications dans un texte. Garde-le dans une note, ou colle-le dans cette même page sur l'autre appareil.</p>
+        <div class="row"><button class="btn btn-ghost" id="btnMenuCopy" type="button">Copier</button><button class="btn btn-ghost" id="btnMenuPaste" type="button">Coller</button></div>
+        <label class="sr" for="menuIo">Texte des modifications</label>
+        <textarea id="menuIo" rows="4" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" hidden></textarea>
+        <button class="btn btn-main" id="btnMenuApply" type="button" hidden>Reprendre ces modifications</button>
+        <p class="msg" id="menuIoMsg" hidden></p>
+        <button class="link quiet" id="btnMenuReset" type="button">Annuler toutes mes modifications</button>
+      </details>
+    </div>
+    <div class="foot">
+      <div class="row" id="menuFootAdd" style="align-items:center"><span id="menuSum" style="flex:1.4"></span><button class="btn btn-main" data-close type="button">Terminé</button></div>
+      <div class="row" id="menuFootEdit" style="align-items:center" hidden><span id="menuEditInfo" style="flex:1.4"></span><button class="btn btn-main" id="btnMenuEditDone" type="button">J'ai fini</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Un article de la carte (posé par-dessus la carte) -->
+<div class="sheet" id="shItem" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="hItem">
+    <header><h2 id="hItem">Modifier l'article</h2><button class="icon-btn" data-back aria-label="Revenir à la carte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="body">
+      <p class="msg warn" id="eNote" hidden></p>
+      <label class="field">Famille <select id="eCat"></select></label>
+      <div class="two numname">
+        <label class="field">Numéro <input id="eCode" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Aucun"></label>
+        <label class="field">Nom <input id="eName" autocomplete="off" autocorrect="off"></label>
+      </div>
+      <div class="two">
+        <label class="field"><span id="ePriceLab">Prix (€)</span> <input id="ePrice" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+        <label class="field" id="ePrice2Wrap" hidden><span id="ePrice2Lab">Prix (€)</span> <input id="ePrice2" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+        <label class="field" id="ePcsWrap">Nombre de pièces <input id="ePcs" inputmode="numeric" autocomplete="off" placeholder="Aucun"></label>
+      </div>
+      <label class="field">Se dit aussi, pour la dictée (facultatif) <input id="eAlias" autocomplete="off" autocapitalize="off" placeholder="Ex. : coca cherry, cherry"></label>
+      <p class="hint" id="eLabel"></p>
+    </div>
+    <div class="foot">
+      <p class="msg warn" id="eMsg" hidden></p>
+      <button class="btn btn-main" id="btnItemSave" type="button">Enregistrer</button>
+      <div class="row" id="itemMore"><button class="btn btn-ghost" id="btnItemHide" type="button">Retirer de la carte</button><button class="btn btn-ghost" id="btnItemBase" type="button" hidden>Remettre comme à l'origine</button></div>
+    </div>
   </div>
 </div>
 
@@ -412,6 +477,15 @@ h3.sec { margin: 6px 0 -4px; font-size: 15px; color: var(--ink-2); font-weight: 
           <li>Si deux articles se disent pareil, l'appli demande lequel.</li>
         </ol>
       </details>
+      <details class="help">
+        <summary>Changer un prix, ajouter ou retirer un article</summary>
+        <ol>
+          <li>Bouton « Carte » en haut de l'écran, puis « Modifier ».</li>
+          <li>Ouvre une famille et touche l'article : nom, numéro, prix et nombre de pièces se changent là. « Ajouter un article ici » est en bas de chaque famille.</li>
+          <li>« Retirer de la carte » le cache sans l'effacer : il reste visible en gris dans « Modifier » pour être remis.</li>
+        </ol>
+        <p>Les changements restent sur cet appareil. Pour les mettre sur un autre : « Copier », puis « Coller », tout en bas de « Modifier ».</p>
+      </details>
       <p class="hint" id="about"></p>
     </div>
   </div>
@@ -423,7 +497,11 @@ h3.sec { margin: 6px 0 -4px; font-size: 15px; color: var(--ink-2); font-weight: 
 /* =====================================================================
    LA CARTE
    ---------------------------------------------------------------------
-   Une ligne par article :  [code, nom, prix, { réglages facultatifs }]
+   Prix et produits relevés sur sushiworld.be/menu le 17/12/2026.
+   Les numéros viennent de la carte papier (le site n'en affiche pas) :
+   les nouveautés du site n'ont donc pas encore de numéro.
+
+   Une ligne par article :  [numéro, nom, prix, { réglages facultatifs }]
 
    Réglages facultatifs :
      p  nombre de pièces (si différent de celui de la catégorie)
@@ -432,50 +510,49 @@ h3.sec { margin: 6px 0 -4px; font-size: 15px; color: var(--ink-2); font-weight: 
      o  option proposée sur la ligne (voir OPTIONS plus bas)
      v  variantes avec chacune son prix : [[libellé, prix], ...]
      k  façons de le dire qui contiennent un chiffre (ex. « menu 3 »)
-     id identifiant interne, seulement pour un article sans code
+     id identifiant interne, seulement pour un article sans numéro
 
-   Pour corriger un prix : changer le nombre. Pour ajouter un article :
-   copier une ligne dans la bonne catégorie et changer code, nom, prix.
+   Au quotidien, la carte se modifie dans l'appli : Carte > Modifier.
    ===================================================================== */
 var SW = (typeof SW !== 'undefined' && SW) || {};
 
 SW.OPTIONS = {
-  // choux OU riz offert (un « + » sur la carte)
+  // choux OU riz offert (un « + » sur la carte papier)
   cr1:   { label: 'Offert', mode: 'one', ch: [['choux', 'Choux'], ['riz', 'Riz']] },
-  // choux ET riz offerts (deux « + » sur la carte) : imprimé d'office
+  // choux ET riz offerts (deux « + » sur la carte papier) : imprimé d'office
   cr2:   { auto: '+ choux + riz' },
-  avo:   { label: 'Supplément', mode: 'multi', ch: [['avocat', 'Avocat', 1.5]] },
   tiger: { label: 'Garniture', mode: 'one', req: true,
            ch: [['poulet', 'Poulet'], ['tempura', 'Tempura'], ['saumon grille', 'Saumon grillé']] },
   gyoza: { label: 'Farce', mode: 'one', req: true,
            ch: [['poulet', 'Poulet'], ['scampis', 'Scampis'], ['vegetarien', 'Végétarien']] },
   mochi: { label: 'Parfum', mode: 'multi', req: true, max: 2,
-           ch: [['framboise', 'Framboise'], ['chocolat', 'Choco'], ['mangue', 'Mangue'], ['tropical', 'Tropical'],
-                ['matcha', 'Thé matcha'], ['vanille', 'Vanille'], ['caramel', 'Caramel'], ['pistache', 'Pistache']] }
+           ch: [['framboise', 'Framboise'], ['chocolat', 'Chocolat'], ['mangue', 'Mangue'], ['tropical', 'Tropical'],
+                ['matcha', 'Thé matcha'], ['vanille', 'Vanille'], ['caramel', 'Caramel beurre salé'], ['pistache', 'Pistache']] }
 };
 
 SW.CATS = [
   { id: 'ent', n: 'Entrées & accompagnements', t: '', say: ['entree'], items: [
-    ['1',   'Soupe miso', 3.50, { a: ['miso', 'soupe'] }],
-    ['1A',  'Edamamé', 3.90],
-    ['1B',  'Salade champignon', 6.00, { a: ['salade de champignons', 'champignon'] }],
-    ['1C',  'Poulet karaage', 4.90, { a: ['karaage'] }],
-    ['2',   'Salade de choux vinaigré', 3.20, { a: ['salade de choux', 'choux'] }],
-    ['2A',  'Tartare de thon rouge', 10.90, { a: ['tartare de thon', 'tartare thon'] }],
-    ['2B',  'Crispy Fried Tartare', 10.90, { p: 4, d: 'saumon avocat coriandre mayo spicy sauce teriyaki sauce japonaise epicee', a: ['crispy tartare', 'fried tartare'] }],
-    ['3',   'Tartare saumon avocat', 8.90, { a: ['tartare de saumon', 'tartare saumon'] }],
-    ['3A',  'Saumon grillé & riz', 8.90, { a: ['saumon grille riz'] }],
+    ['1',   'Soupe miso', 3.90, { a: ['miso', 'soupe'] }],
+    ['1A',  'Edamamé', 4.20],
+    ['1B',  'Salade champignon', 6.90, { a: ['salade de champignons', 'champignon'] }],
+    ['1C',  'Poulet karaage', 4.90, { p: 3, a: ['karaage'] }],
+    ['2',   'Salade de choux vinaigré', 3.50, { a: ['salade de choux', 'choux'] }],
+    ['2A',  'Tartare de thon rouge', 11.90, { a: ['tartare de thon', 'tartare thon'] }],
+    ['2B',  'Crispy Fried Tartare', 12.90, { p: 4, d: 'saumon avocat coriandre mayo spicy sauce teriyaki sriracha', a: ['crispy tartare', 'fried tartare'] }],
+    ['3',   'Tartare saumon avocat', 9.90, { a: ['tartare de saumon', 'tartare saumon'] }],
+    ['3A',  'Saumon grillé & riz', 9.90, { a: ['saumon grille riz'] }],
     ['4A',  'Salade d\'algues', 6.00, { a: ['algue', 'wakame', 'salade wakame'] }],
-    ['5',   'Salade choux saumon concombre', 8.90, { a: ['salade choux saumon'] }],
-    ['5A',  'Salade choux crevette/mangue', 8.00, { a: ['salade choux crevette', 'salade choux mangue'] }],
+    ['5',   'Salade choux saumon concombre', 9.90, { a: ['salade choux saumon'] }],
+    ['5A',  'Salade choux tempura crevette/mangue', 10.90, { a: ['salade choux crevette mangue', 'salade choux crevette', 'salade choux mangue'] }],
     ['6',   'Anguille & riz', 10.90, { a: ['anguille riz'] }],
     ['7',   'Tempura crevette', 6.50, { p: 3, a: ['tempura de crevettes', 'tempura', 'beignet de crevette'] }],
     ['7A',  'Gyoza', 4.90, { p: 3, o: 'gyoza', a: ['ravioli japonais'] }],
     ['7B',  'Gyozas boeuf de wagyu', 6.90, { p: 3, a: ['gyoza wagyu', 'gyoza boeuf', 'wagyu'] }],
-    ['8A',  'Salade calamar épicé', 6.00, { a: ['salade de calamar', 'calamar'] }],
-    ['9A',  'Takoyaki', 7.20, { d: 'beignets de poulpes', a: ['beignet de poulpe', 'beignet poulpe'] }],
+    ['8A',  'Salade calamar épicé', 6.90, { a: ['salade de calamar', 'calamar'] }],
+    ['9A',  'Takoyaki', 7.50, { p: 6, d: 'beignets de poulpes', a: ['beignet de poulpe', 'beignet poulpe'] }],
     ['10',  'Riz', 3.20, { a: ['riz blanc', 'riz nature', 'bol de riz'] }],
-    ['10A', 'Riz vinaigré', 3.30]
+    ['10A', 'Riz vinaigré', 3.30],
+    ['',    'Supplément avocat', 1.50, { id: 'supp-avocat', a: ['extra avocat'] }]
   ] },
 
   { id: 'sau', n: 'Sauces', t: 'Sauce', say: ['sauce'], items: [
@@ -490,81 +567,227 @@ SW.CATS = [
     ['', 'Sriracha', 0.80, { id: 'sauce-sriracha' }]
   ] },
 
-  { id: 'lun', n: 'Lunch (midi seulement)', t: '', say: [], items: [
-    ['11',  'Maki Lunch', 14.90, { p: 24, o: 'cr1', d: 'california thon cuit maki saumon avocat maki concombre' }],
-    ['11A', 'Chicken Lunch', 13.90, { p: 10, o: 'cr1', d: 'spring roll poulet grille brochettes poulet', a: ['lunch poulet'] }],
-    ['12',  'Sushi Lunch', 17.90, { p: 14, o: 'cr1', d: 'sashimi sushi maki' }],
-    ['12A', 'Japan Lunch', 15.90, { p: 20, o: 'cr1', d: 'spring roll crevette salmon concombre california saumon avocat' }],
-    ['13',  'Saumon Lunch', 15.90, { p: 6, o: 'cr1', d: 'sushi brochettes saumon', a: ['salmon lunch'] }],
-    ['14',  'Yaki Lunch', 13.90, { p: 4, o: 'cr1' }]
-  ] },
-
-  { id: 'pla', n: 'Plateaux', t: '', say: ['plateau'], items: [
-    ['15',  'Sushi World Mixte', 19.90, { p: 19, o: 'cr1', d: 'sashimi california saumon sushi' }],
-    ['15A', 'Crazy Saumon', 19.90, { p: 18, o: 'cr1', d: 'sashimi sushi salmon concombre', a: ['crazy salmon'] }],
-    ['16',  'Sushi World Extra', 18.90, { p: 16, o: 'cr1', d: 'maki saumon sushi saumon thon' }],
-    ['16A', 'Crazy Grill', 18.90, { p: 24, o: 'cr1', d: 'crispy poulet spring tempura de crevette california saumon' }],
-    ['17',  'Sushi World', 15.90, { p: 8, o: 'cr2', d: 'sushi saumon crevette thon daurade' }],
-    ['18',  'Sushi World Plus', 17.90, { p: 11, o: 'cr2', d: 'sushi sashimi saumon thon' }],
-    ['19',  'Maki World', 14.90, { p: 24, o: 'cr1', d: 'maki saumon maki thon maki surimi avocat' }],
-    ['19A', 'Maki Color Mixte', 15.90, { p: 24, o: 'cr1', d: 'color saumon thon surimi avocat', a: ['maki color'] }],
-    ['20',  'Maki World Extra', 20.90, { p: 32, o: 'cr1', d: 'maki saumon thon surimi avocat california' }],
-    ['21',  'California Extra', 16.90, { p: 24, o: 'cr1', d: 'california saumon avocat surimi avocat thon cuit avocat' }],
-    ['21A', 'Végétarien Roll Mixte', 15.90, { p: 24, o: 'cr1', d: 'maki radis california concombre avocat spring concombre avocat', a: ['plateau vegetarien', 'vegetarien mixte'] }],
-    ['22',  'Snow World', 14.90, { p: 24, o: 'cr1', d: 'snow saumon cheese surimi avocat' }],
-    ['23',  'Salmon Roll Mixte', 19.90, { p: 24, o: 'cr1', d: 'spring crevette avocat salmon avocat california saumon avocat' }],
-    ['23A', 'Japan Roll Mixte', 19.90, { p: 24, o: 'cr1', d: 'crispy saumon avocat malibu saumon cheese salmon cheese', a: ['japan roll'] }],
-    ['24',  'Temaki World', 17.90, { p: 4, d: 'temaki avocat oeuf saumon saumon crevette avocat' }],
-    ['25',  'Grand Sashimi World', 26.90, { p: 24, o: 'cr2', d: 'sashimi thon saumon daurade maquereau poulpe', a: ['grand sashimi'] }],
-    ['26',  'Petit Sashimi World', 17.90, { p: 14, o: 'cr2', d: 'sashimi thon saumon daurade maquereau', a: ['petit sashimi'] }],
-    ['27',  'Yakitori World', 13.90, { p: 5, o: 'cr2', d: 'brochettes poulet boeuf fromage' }],
-    ['28',  'Yakitori World Extra', 17.90, { p: 8, o: 'cr2', d: 'brochettes saumon boulette poulet boeuf fromage' }],
-    ['29',  'Méga Yakitori World', 20.90, { p: 10, o: 'cr2', d: 'brochettes saumon poulet boulette bacon boeuf fromage', a: ['mega yakitori'] }]
-  ] },
-
-  { id: 'par', n: 'Plateaux Party', t: '', say: [], items: [
-    ['29A', 'Rock\'n\'Roll', 34.90, { p: 40, d: 'tempura saumon cheese crevette saumon avocat', a: ['rock and roll', 'rock'] }],
-    ['30',  'Menu 3 Party', 59.90, { p: 54, k: ['menu 3 party', 'menu trois party', 'menu 3', 'menu trois', '3 party', 'trois party', 'party 3', 'party trois'] }],
-    ['31',  'Menu 4 Party', 79.90, { p: 74, k: ['menu 4 party', 'menu quatre party', 'menu 4', 'menu quatre', '4 party', 'quatre party', 'party 4', 'party quatre'] }],
-    ['32',  'Menu 5 Party', 96.90, { p: 84, k: ['menu 5 party', 'menu cinq party', 'menu 5', 'menu cinq', '5 party', 'cinq party', 'party 5', 'party cinq'] }],
-    ['33',  'Menu Love', 35.90, { p: 28, a: ['love'] }]
-  ] },
-
-  { id: 'chi', n: 'Chirashi', t: 'Chirashi', say: ['chirashi'], items: [
-    ['34',  'Thon', 17.90, { o: 'avo' }],
-    ['34A', 'Anguille grillée', 16.90],
-    ['35',  'Saumon', 16.00, { o: 'avo' }],
-    ['35A', 'Saumon/Thon', 16.90, { o: 'avo' }],
-    ['36',  'Mixte', 16.90, { o: 'avo', d: 'thon saumon daurade maquereau poulpe' }]
-  ] },
-
-  { id: 'sas', n: 'Sashimi', t: 'Sashimi', say: ['sashimi'], items: [
-    ['52',  'Saumon', null, { v: [['6 pièces', 7.50], ['12 pièces', 15.00]] }],
-    ['52A', 'Saumon/Thon', null, { v: [['6 pièces', 8.50], ['12 pièces', 16.50]] }],
-    ['53',  'Thon', null, { v: [['6 pièces', 8.50], ['12 pièces', 16.90]] }],
-    ['54',  'Maquereau', null, { v: [['6 pièces', 7.00], ['12 pièces', 14.00]] }],
-    ['55',  'Daurade', null, { v: [['6 pièces', 8.50], ['12 pièces', 16.90]] }],
-    ['56',  'Poulpe', null, { v: [['6 pièces', 7.50], ['12 pièces', 15.00]] }]
-  ] },
-
-  { id: 'tat', n: 'Tataki — poisson snacké (12 pièces)', t: 'Tataki', say: ['tataki'], p: 12, items: [
-    ['801', 'Thon snacké', 17.90, { d: 'ciboulette sauce yuzu sesames' }],
-    ['802', 'Saumon snacké', 16.90, { d: 'ciboulette sauce yuzu sesames' }]
-  ] },
-
   { id: 'bro', n: 'Brochettes (2 pièces)', t: 'Brochette', say: ['brochette'], p: 2, items: [
     ['57',  'Saumon', 7.20],
     ['58',  'Thon', 7.90],
     ['60',  'Boulette poulet', 5.90, { a: ['boulette de poulet', 'boulette'] }],
     ['61',  'Poulet', 5.90],
-    ['63',  'Boeuf fromage', 5.90, { a: ['boeuf'] }],
+    ['63',  'Boeuf fromage', 6.50, { a: ['boeuf'] }],
     ['63A', 'Bacon cheese', 5.90, { a: ['bacon'] }]
   ] },
 
+  { id: 'sus', n: 'Sushi (2 pièces)', t: 'Sushi', say: ['sushi', 'nigiri'], p: 2, items: [
+    ['', 'Saumon', 5.00, { id: 'sushi-saumon' }],
+    ['', 'Saumon/Avocat', 5.50, { id: 'sushi-saumon-avocat' }],
+    ['', 'Saumon/Cheese', 5.50, { id: 'sushi-saumon-cheese' }],
+    ['', 'Tataki saumon', 5.50, { id: 'sushi-tataki-saumon', a: ['saumon tataki'] }],
+    ['', 'Thon', 5.50, { id: 'sushi-thon' }],
+    ['', 'Thon spicy', 5.70, { id: 'sushi-thon-spicy' }],
+    ['', 'Daurade', 5.50, { id: 'sushi-daurade' }],
+    ['', 'Maquereau', 5.00, { id: 'sushi-maquereau' }],
+    ['', 'Crevette', 5.00, { id: 'sushi-crevette' }],
+    ['', 'Poulpe', 5.00, { id: 'sushi-poulpe' }],
+    ['', 'Surimi', 5.00, { id: 'sushi-surimi' }],
+    ['', 'Omelette', 5.00, { id: 'sushi-omelette' }],
+    ['', 'Avocat/Cheese', 5.00, { id: 'sushi-avocat-cheese' }],
+    ['', 'Anguille grillée', 5.50, { id: 'sushi-anguille', a: ['anguille'] }],
+    ['', 'Oeuf de saumon', 7.90, { id: 'sushi-oeuf-saumon', a: ['oeuf saumon', 'ikura'] }]
+  ] },
+
+  { id: 'mak', n: 'Maki (8 pièces)', t: 'Maki', say: ['maki'], p: 8, items: [
+    ['', 'Saumon', 6.00, { id: 'maki-saumon' }],
+    ['', 'Saumon/Avocat', 6.00, { id: 'maki-saumon-avocat' }],
+    ['', 'Saumon/Cheese', 6.50, { id: 'maki-saumon-cheese' }],
+    ['', 'Thon', 6.90, { id: 'maki-thon' }],
+    ['', 'Thon spicy', 6.90, { id: 'maki-thon-spicy' }],
+    ['', 'Crevette', 6.00, { id: 'maki-crevette' }],
+    ['', 'Crevette/Avocat', 6.50, { id: 'maki-crevette-avocat' }],
+    ['', 'Surimi/Avocat', 6.50, { id: 'maki-surimi-avocat' }],
+    ['', 'Concombre', 5.00, { id: 'maki-concombre' }],
+    ['', 'Cheese', 5.50, { id: 'maki-cheese' }],
+    ['', 'Omelette', 5.90, { id: 'maki-omelette' }],
+    ['', 'Radis japonais', 6.00, { id: 'maki-radis', a: ['radis'] }],
+    ['', 'Oeuf de saumon', 7.90, { id: 'maki-oeuf-saumon', a: ['oeuf saumon', 'ikura'] }]
+  ] },
+
+  { id: 'tem', n: 'Temaki (1 pièce)', t: 'Temaki', say: ['temaki', 'cornet'], p: 1, items: [
+    ['90',  'Crevette', 5.50],
+    ['90A', 'Radis japonais', 5.00, { a: ['radis'] }],
+    ['91',  'Avocat', 5.00],
+    ['91A', 'Mangue/Crevettes tempura/Cheese', 6.90, { a: ['mangue', 'crevette tempura'] }],
+    ['92',  'Saumon', 5.50],
+    ['93',  'Oeuf de saumon', 7.90, { a: ['oeuf saumon', 'ikura'] }],
+    ['94',  'Thon', 6.50],
+    ['95',  'Saumon/Avocat', 6.00],
+    ['96',  'Thon cuit/Avocat', 6.00],
+    ['96A', 'Anguille grillée', 6.50, { a: ['anguille'] }],
+    ['97',  'Crevette/Avocat', 6.00],
+    ['98',  'Surimi/Avocat', 6.00]
+  ] },
+
+  { id: 'cal', n: 'California Roll & sésames (8 pièces)', t: 'California', say: ['california roll', 'california', 'cali', 'calif'], p: 8, items: [
+    ['85',  'Surimi/Avocat', 7.50],
+    ['85A', 'Poulet/Avocat', 7.50],
+    ['86',  'Crevette/Avocat', 7.50],
+    ['86A', 'Tempura crevette/Avocat', 6.90],
+    ['87',  'Végétarien', 7.20],
+    ['87A', 'Saumon fumé/Cheese', 7.50],
+    ['88',  'Saumon/Avocat', 7.50],
+    ['88A', 'Saumon grillé', 7.50],
+    ['89',  'Thon cuit/Avocat', 7.50],
+    ['89A', 'Thon cru/Concombre', 7.50]
+  ] },
+
+  { id: 'fre', n: 'Fresh Roll — aneth, coriandre, ciboulette (8 pièces)', t: 'Fresh', say: ['fresh roll', 'fresh'], p: 8, items: [
+    ['312', 'Poulet/Avocat/Mayo', 7.50],
+    ['313', 'Saumon/Cheese', 7.50],
+    ['314', 'Saumon/Avocat/Mayo', 7.50],
+    ['315', 'Thon/Avocat/Mayo', 7.50]
+  ] },
+
+  { id: 'mal', n: 'Malibu Roll aneth (8 pièces)', t: 'Malibu', say: ['malibu roll', 'malibu'], p: 8, items: [
+    ['301',  'Thon/Concombre', 7.50],
+    ['301A', 'Poulet/Concombre', 7.50],
+    ['302',  'Saumon/Cheese', 7.50],
+    ['303',  'Crevette/Avocat', 7.50],
+    ['304',  'Végétarien', 7.20],
+    ['305',  'Surimi/Avocat', 7.50],
+    ['306',  'Thon cuit/Avocat', 7.50],
+    ['307',  'Saumon/Avocat', 7.50],
+    ['308',  'Radis japonais/Concombre', 7.20, { a: ['radis'] }],
+    ['310',  'Saumon fumé/Cheese', 7.50],
+    ['311',  'Tempura de crevette/Avocat', 7.50]
+  ] },
+
+  { id: 'cri', n: 'Crispy Roll oignons frits (8 pièces)', t: 'Crispy', say: ['crispy roll', 'crispy'], p: 8, items: [
+    ['601',  'Thon cuit/Avocat', 7.50],
+    ['602',  'Surimi/Avocat', 7.50],
+    ['603',  'Saumon/Avocat', 7.50],
+    ['604',  'Crevette/Avocat', 7.50],
+    ['605',  'Végétarien', 7.20],
+    ['606',  'Thon/Avocat', 7.50],
+    ['608',  'Saumon fumé/Cheese', 7.50],
+    ['609',  'Tempura de crevette/Avocat', 7.50],
+    ['609A', 'Poulet/Avocat', 7.50],
+    ['611',  'Saumon grillé/Avocat', 7.50]
+  ] },
+
+  { id: 'rai', n: 'Rainbow Roll (8 pièces)', t: 'Rainbow', say: ['rainbow roll', 'rainbow'], p: 8, items: [
+    ['117',  'Mangue/Surimi/Concombre', 9.90, { a: ['surimi', 'mangue', 'mangue surimi'] }],
+    ['118',  'Saumon/Avocat', 10.90],
+    ['119',  'Thon/Avocat', 11.90],
+    ['119A', 'Anguille grillée/Avocat/Concombre', 11.50, { a: ['anguille'] }]
+  ] },
+
+  { id: 'spr', n: 'Spring Roll (8 pièces)', t: 'Spring', say: ['spring roll', 'spring'], p: 8, items: [
+    ['201', 'Thon/Concombre coriandre', 7.90],
+    ['401', 'Thon/Concombre menthe', 7.90],
+    ['203', 'Végétarien coriandre', 7.50],
+    ['403', 'Végétarien menthe', 7.50],
+    ['204', 'Saumon coriandre', 7.90],
+    ['404', 'Saumon menthe', 7.90],
+    ['206', 'Crevette/Avocat coriandre', 7.90],
+    ['406', 'Crevette/Avocat menthe', 7.90],
+    ['207', 'Crevette tempura/Avocat coriandre', 7.90],
+    ['407', 'Crevette tempura/Avocat menthe', 7.90],
+    ['208', 'Poulet/Concombre coriandre', 7.90],
+    ['408', 'Poulet/Concombre menthe', 7.90]
+  ] },
+
+  { id: 'sal', n: 'Salmon Roll (8 pièces)', t: 'Salmon Roll', say: ['salmon roll', 'saumon roll', 'salmon'], p: 8, items: [
+    ['113', 'Cheese', 8.50],
+    ['114', 'Avocat', 8.50],
+    ['115', 'Concombre', 8.50],
+    ['116', 'Concombre/Cheese', 8.50],
+    ['122', 'Radis japonais', 8.50, { a: ['radis'] }]
+  ] },
+
+  { id: 'spi', n: 'Spicy Roll (8 pièces)', t: 'Spicy', say: ['spicy roll', 'spicy'], p: 8, items: [
+    ['501',  'Saumon/Avocat', 7.50],
+    ['501A', 'Poulet/Concombre', 7.50],
+    ['502',  'Thon/Concombre', 7.50],
+    ['503',  'Thon cuit/Avocat', 7.50],
+    ['504',  'Surimi/Avocat', 7.50],
+    ['505',  'Crevette/Avocat', 6.50]
+  ] },
+
+  // « push pop » fait partie du nom : il faut le dire, sinon « california saumon avocat » hésiterait
+  { id: 'pus', n: 'Push-Pop', t: '', say: [], p: 8, items: [
+    ['', 'Push-Pop California avocat/saumon', 9.90, { id: 'pushpop-california-saumon' }],
+    ['', 'Push-Pop California avocat/poulet', 9.90, { id: 'pushpop-california-poulet' }],
+    ['', 'Push-Pop California avocat/thon', 9.90, { id: 'pushpop-california-thon' }],
+    ['', 'Push-Pop California avocat/tempura crevette', 9.90, { id: 'pushpop-california-tempura' }],
+    ['', 'Push-Pop California végétarien', 9.90, { id: 'pushpop-california-vege' }],
+    ['', 'Push-Pop Spring avocat/saumon', 9.90, { id: 'pushpop-spring-saumon' }],
+    ['', 'Push-Pop Spring avocat/tempura crevette', 9.90, { id: 'pushpop-spring-tempura' }],
+    ['', 'Push-Pop Spicy avocat/poulet', 9.90, { id: 'pushpop-spicy-poulet' }],
+    ['', 'Push-Pop Crispy saumon/avocat', 9.90, { id: 'pushpop-crispy-saumon' }],
+    ['', 'Push-Pop Crispy poulet/avocat', 9.90, { id: 'pushpop-crispy-poulet' }],
+    ['', 'Push-Pop Crispy tempura/avocat', 9.90, { id: 'pushpop-crispy-tempura', d: 'crevette cheese' }],
+    ['', 'Push-Pop Crispy végétarien', 9.90, { id: 'pushpop-crispy-vege' }],
+    ['', 'Push-Pop Tiger saumon/avocat', 13.90, { id: 'pushpop-tiger-saumon', p: 12, d: 'grille' }],
+    ['', 'Push-Pop Tiger poulet/avocat', 13.90, { id: 'pushpop-tiger-poulet', p: 12 }],
+    ['', 'Push-Pop Tiger crevette tempura/avocat', 13.90, { id: 'pushpop-tiger-tempura', p: 12 }]
+  ] },
+
+  { id: 'cre', n: 'Créations & nouveautés (8 pièces)', t: '', say: [], p: 8, items: [
+    ['60A', 'Cesar Roll', 8.20, { d: 'poulet parmesan roquette mayo', a: ['cesar', 'caesar roll', 'caesar'] }],
+    ['61A', 'Snow', 10.00, { d: 'truffe mascarpone', a: ['snow roll', 'truffe'] }],
+    ['62A', 'American Roll', 8.20, { d: 'cheddar poulet oignons frits tomate', a: ['american', 'americain roll', 'americain'] }],
+    ['120', 'Foie gras confiture', 12.00, { a: ['foie gras'] }],
+    ['610', 'Dragon Roll', 12.50, { a: ['dragon'] }],
+    ['700', 'Tempura Roll', 10.90, { d: 'crevette asperge avocat', a: ['tempu roll', 'tempu'] }],
+    ['905', 'Crabs Roll', 8.20, { d: 'surimi mayo masago avocat', a: ['crab', 'crabe roll'] }],
+    ['906', 'Manga Roll', 8.20, { d: 'tempura de crevette cheese mangue', a: ['manga'] }],
+    ['907', 'Natur Roll', 8.20, { d: 'tempura de crevette avocat cheese coriandre', a: ['natur', 'nature roll', 'natural roll'] }],
+    ['908', 'Ciboul Roll', 8.20, { d: 'ciboulette saumon grille cheese avocat', a: ['ciboul', 'ciboulette roll'] }],
+    ['909', 'Indiana Roll', 8.20, { d: 'poulet frit mangue curry oignons frits', a: ['indiana'] }],
+    ['910', 'Peach Roll', 8.20, { d: 'peche thon grille mayo ciboulette', a: ['peach', 'peche roll'] }],
+    ['911', 'Chicken Hot Roll', 8.20, { d: 'poulet frit sauce sate', a: ['chicken hot', 'hot chicken'] }],
+    ['912', 'Tuna Hot Roll', 8.20, { d: 'thon cru sauce sate epices', a: ['tuna hot', 'hot tuna'] }],
+    ['913', 'Summer Roll', 8.20, { d: 'saumon cru ciboulette', a: ['summer'] }],
+    ['914', 'Spring Thaï Roll', 8.20, { d: 'ciboulette mangue sauce curry poulet', a: ['spring thai', 'thai roll', 'thai'] }],
+    ['915', 'Salmon Tataki Roll', 8.90, { d: 'saumon snacke ciboulette cheese teriyaki epices', a: ['salmon tataki', 'saumon tataki roll'] }],
+    ['916', 'Cheesy Roll', 7.90, { d: 'saumon grille mangue cheese sauce teriyaki', a: ['cheesy'] }],
+    ['917', 'Sésame Roll', 8.50, { d: 'tempura de crevette avocat cheese sauce teriyaki' }],
+    ['918', 'Crispy Végé', 7.90, { d: 'avocat mangue cheese sauce teriyaki oignon jeune' }],
+    ['',    'Tuna Tataki Roll', 12.90, { id: 'tuna-tataki-roll', d: 'thon ciboulette sauce teriyaki sesame', a: ['tuna tataki'] }],
+    ['',    'Guaca\'roll', 9.50, { id: 'guaca-roll', d: 'poulet frit guacamole oignon frit sauce curry', a: ['guaca roll', 'guacaroll', 'guacarole', 'guaca', 'guacamole roll'] }]
+  ] },
+
+  { id: 'ama', n: 'Amazing Rolls (12 pièces)', t: '', say: [], p: 12, items: [
+    ['111A', 'Tiger Roll', 12.90, { o: 'tiger', d: 'avocat cheese', a: ['tiger'] }],
+    ['130',  'Buddha Roll', 13.90, { d: 'tempura crevette avocat cheddar' }],
+    ['131',  'Ozaka Roll', 13.90, { d: 'saumon grille surimi avocat mayo spicy sauce teriyaki', a: ['ozaka', 'osaka roll'] }],
+    ['132',  'Fuji Roll', 13.90, { d: 'mangue avocat crevette tempura mayo spicy', a: ['fuji'] }],
+    ['133',  'Dynamite Roll', 13.90, { d: 'poulet jalapenos mayo spicy sauce teriyaki mangue avocat' }],
+    ['',     'Sakura Roll', 16.90, { id: 'sakura-roll', d: 'tartare de thon avocat coriandre sriracha teriyaki mangue', a: ['sakura'] }]
+  ] },
+
+  { id: 'bur', n: 'Amazing Burgers (1 pièce)', t: '', say: [], p: 1, items: [
+    ['901',  'Salmon Burger', 13.90, { d: 'saumon cru avocat mayo spicy oignons frits', a: ['burger saumon', 'saumon burger'] }],
+    ['901A', 'Chicken Burger', 14.90, { d: 'poulet frit avocat mayo spicy coriandre oignons frits', a: ['burger poulet', 'poulet burger'] }],
+    ['902',  'Tuna Burger', 14.90, { d: 'avocat coriandre mayo spicy oignons frits', a: ['burger thon', 'thon burger'] }],
+    ['902A', 'Crispy Shrimps', 14.90, { d: 'crevettes tempura avocat mangue mayo spicy oignons frits', a: ['burger crevette', 'crevette burger', 'shrimp burger', 'crispy shrimp burger'] }],
+    ['903',  'Veggie Burger', 13.90, { d: 'avocat concombre mayo spicy oignons frits', a: ['burger vegetarien'] }],
+    ['903A', 'Buddha Burger', 15.90, { d: 'riz frit panko cheddar fondu saumon grille avocat mayo spicy oignons frits' }],
+    ['904',  'Cooked Salmon Burger', 13.90, { d: 'saumon grille avocat mayo spicy coriandre oignons frits', a: ['cooked salmon', 'burger saumon cuit', 'saumon cuit burger'] }],
+    ['904A', 'Dynamite Burger', 15.90, { d: 'riz frit panko poulet frit avocat mayo spicy mangue sauce teriyaki' }]
+  ] },
+
+  { id: 'bao', n: 'Bao (1 pièce)', t: 'Bao', say: ['bao bun', 'bao'], p: 1, items: [
+    ['920', 'Saumon grillé', 8.20, { d: 'avocat mayo spicy sesames', a: ['saumon'] }],
+    ['921', 'Tempura de crevettes', 8.20, { d: 'concombre mayo spicy sesames', a: ['crevette', 'crevette tempura'] }],
+    ['922', 'Poulet frit', 8.20, { d: 'concombre mayo spicy sesames', a: ['poulet'] }],
+    ['923', 'Végétarien', 7.50, { d: 'mangue avocat concombre teriyaki mayo spicy sesames' }],
+    ['',    'Indiana', 8.20, { id: 'bao-indiana', d: 'poulet frit sauce curry mangue oignon frit teriyaki' }],
+    ['',    'Buddha', 8.20, { id: 'bao-buddha', d: 'cheddar fondu poulet frit teriyaki oignon frit avocat' }]
+  ] },
+
   { id: 'wra', n: 'Wraps (2 pièces)', t: 'Wraps', say: ['wrap'], p: 2, items: [
-    ['53A', 'Saumon', 7.50, { d: 'concombre aneth cheese' }],
-    ['54A', 'Tempura de crevettes', 7.50, { d: 'avocat oignons frits coriandre', a: ['crevette'] }],
-    ['55A', 'Poulet', 7.50, { d: 'mangue concombre menthe' }]
+    ['53A', 'Saumon', 7.50, { d: 'salade aneth concombre cheese' }],
+    ['54A', 'Tempura de crevettes', 7.50, { d: 'salade coriandre avocat oignons frits', a: ['crevette'] }],
+    ['55A', 'Poulet', 7.50, { d: 'salade menthe concombre' }]
   ] },
 
   { id: 'tul', n: 'Tulipes (1 pièce)', t: 'Tulipe', say: ['tulipe'], p: 1, items: [
@@ -573,164 +796,83 @@ SW.CATS = [
     ['703A', 'Surimi/Oignon/Mangue/Fly fish', 2.70, { a: ['surimi', 'surimi mangue'] }],
     ['704',  'Saumon/Avocat', 3.00],
     ['704A', 'Concombre/Saumon/Mangue', 3.00, { a: ['saumon mangue'] }],
-    ['705',  'Oeuf de saumon', 4.20, { a: ['oeuf saumon', 'ikura'] }]
-  ] },
-
-  { id: 'cal', n: 'California Roll & sésames (8 pièces)', t: 'California', say: ['california roll', 'california', 'cali', 'calif'], p: 8, items: [
-    ['85',  'Surimi/Avocat', 6.50],
-    ['85A', 'Poulet/Avocat', 6.90],
-    ['86',  'Crevette/Avocat', 6.50],
-    ['86A', 'Tempura crevette/Avocat', 6.90],
-    ['87',  'Végétarien', 6.00],
-    ['87A', 'Saumon fumé/Cheese', 6.90],
-    ['88',  'Saumon/Avocat', 6.50],
-    ['88A', 'Saumon grillé', 6.50],
-    ['89',  'Thon cuit/Avocat', 6.90],
-    ['89A', 'Thon cru/Concombre', 6.90]
-  ] },
-
-  { id: 'fre', n: 'Fresh Roll — aneth, coriandre, ciboulette (8 pièces)', t: 'Fresh', say: ['fresh roll', 'fresh'], p: 8, items: [
-    ['312', 'Poulet/Avocat/Mayo', 6.90],
-    ['313', 'Saumon/Cheese', 6.90],
-    ['314', 'Saumon/Avocat/Mayo', 6.90],
-    ['315', 'Thon/Avocat/Mayo', 6.90]
-  ] },
-
-  { id: 'mal', n: 'Malibu Roll aneth (8 pièces)', t: 'Malibu', say: ['malibu roll', 'malibu'], p: 8, items: [
-    ['301',  'Thon/Concombre', 6.90],
-    ['301A', 'Poulet/Concombre', 6.90],
-    ['302',  'Saumon/Cheese', 6.90],
-    ['303',  'Crevette/Avocat', 6.50],
-    ['304',  'Végétarien', 6.50],
-    ['305',  'Surimi/Avocat', 6.50],
-    ['306',  'Thon cuit/Avocat', 6.90],
-    ['307',  'Saumon/Avocat', 6.50],
-    ['308',  'Radis japonais/Concombre', 6.50, { a: ['radis'] }],
-    ['310',  'Saumon fumé/Cheese', 6.90],
-    ['311',  'Tempura de crevette/Avocat', 6.90]
-  ] },
-
-  { id: 'cri', n: 'Crispy Roll oignons frits (8 pièces)', t: 'Crispy', say: ['crispy roll', 'crispy'], p: 8, items: [
-    ['601',  'Thon cuit/Avocat', 6.90],
-    ['602',  'Surimi/Avocat', 6.50],
-    ['603',  'Saumon/Avocat', 6.50],
-    ['604',  'Crevette/Avocat', 6.90],
-    ['605',  'Végétarien', 6.00],
-    ['606',  'Thon/Avocat', 6.90],
-    ['608',  'Saumon fumé/Cheese', 6.90],
-    ['609',  'Tempura de crevette/Avocat', 6.90],
-    ['609A', 'Poulet/Avocat', 6.90],
-    ['611',  'Saumon grillé/Avocat', 6.50]
-  ] },
-
-  { id: 'rai', n: 'Rainbow Roll (8 pièces)', t: 'Rainbow', say: ['rainbow roll', 'rainbow'], p: 8, items: [
-    ['117',  'Mangue/Surimi/Concombre', 8.90, { a: ['surimi', 'mangue'] }],
-    ['118',  'Saumon/Avocat', 9.90],
-    ['119',  'Thon/Avocat', 10.90],
-    ['119A', 'Anguille grillée/Avocat/Concombre', 10.50, { a: ['anguille'] }]
-  ] },
-
-  { id: 'spr', n: 'Spring Roll (8 pièces)', t: 'Spring', say: ['spring roll', 'spring'], p: 8, items: [
-    ['201', 'Thon/Concombre coriandre', 7.20],
-    ['401', 'Thon/Concombre menthe', 7.20],
-    ['203', 'Végétarien coriandre', 6.90],
-    ['403', 'Végétarien menthe', 6.90],
-    ['204', 'Saumon coriandre', 7.20],
-    ['404', 'Saumon menthe', 7.20],
-    ['206', 'Crevette/Avocat coriandre', 7.20],
-    ['406', 'Crevette/Avocat menthe', 7.20],
-    ['207', 'Crevette tempura/Avocat coriandre', 7.20],
-    ['407', 'Crevette tempura/Avocat menthe', 7.20],
-    ['208', 'Poulet/Concombre coriandre', 7.20],
-    ['408', 'Poulet/Concombre menthe', 7.20]
-  ] },
-
-  { id: 'sal', n: 'Salmon Roll (8 pièces)', t: 'Salmon Roll', say: ['salmon roll', 'saumon roll', 'salmon'], p: 8, items: [
-    ['113', 'Cheese', 7.90],
-    ['114', 'Avocat', 7.90],
-    ['115', 'Concombre', 7.90],
-    ['116', 'Concombre/Cheese', 7.90],
-    ['122', 'Radis japonais', 7.90, { a: ['radis'] }]
-  ] },
-
-  { id: 'spi', n: 'Spicy Roll (8 pièces)', t: 'Spicy', say: ['spicy roll', 'spicy'], p: 8, items: [
-    ['501',  'Saumon/Avocat', 6.50],
-    ['501A', 'Poulet/Concombre', 6.90],
-    ['502',  'Thon/Concombre', 6.90],
-    ['503',  'Thon cuit/Avocat', 6.90],
-    ['504',  'Surimi/Avocat', 6.50],
-    ['505',  'Crevette/Avocat', 6.50]
-  ] },
-
-  { id: 'tem', n: 'Temaki (1 pièce)', t: 'Temaki', say: ['temaki', 'cornet'], p: 1, items: [
-    ['90',  'Crevette', 5.00],
-    ['90A', 'Radis japonais', 4.50, { a: ['radis'] }],
-    ['91',  'Avocat', 5.00],
-    ['91A', 'Mangue/Crevettes tempura/Cheese', 6.50, { a: ['mangue', 'crevette tempura'] }],
-    ['92',  'Saumon', 5.00],
-    ['93',  'Oeuf de saumon', 7.50, { a: ['oeuf saumon', 'ikura'] }],
-    ['94',  'Thon', 6.00],
-    ['95',  'Saumon/Avocat', 6.00],
-    ['96',  'Thon cuit/Avocat', 5.50],
-    ['96A', 'Anguille grillée', 6.00, { a: ['anguille'] }],
-    ['97',  'Crevette/Avocat', 5.50],
-    ['98',  'Surimi/Avocat', 5.50]
-  ] },
-
-  { id: 'cre', n: 'Créations & nouveautés (8 pièces)', t: '', say: [], p: 8, items: [
-    ['60A', 'Cesar Roll', 7.50, { d: 'poulet parmesan roquette mayo', a: ['cesar', 'caesar roll', 'caesar'] }],
-    ['61A', 'Snow', 10.00, { d: 'truffe mascarpone', a: ['snow roll', 'truffe'] }],
-    ['62A', 'American Roll', 7.50, { d: 'cheddar poulet oignons frits tomate', a: ['american', 'americain roll', 'americain'] }],
-    ['120', 'Foie gras confiture', 12.00, { a: ['foie gras'] }],
-    ['610', 'Dragon Roll', 12.50, { a: ['dragon'] }],
-    ['700', 'Tempu Roll', 9.90, { d: 'tempura de crevette asperge avocat', a: ['tempu'] }],
-    ['905', 'Crabs Roll', 7.90, { d: 'crabe avocat masago', a: ['crab', 'crabe roll'] }],
-    ['906', 'Manga Roll', 7.50, { d: 'tempura de crevette cheese mangue', a: ['manga'] }],
-    ['907', 'Natur Roll', 7.50, { d: 'tempura de crevette avocat cheese coriandre', a: ['natur', 'nature roll', 'natural roll'] }],
-    ['908', 'Ciboul Roll', 7.50, { d: 'ciboulette saumon grille cheese avocat', a: ['ciboul', 'ciboulette roll'] }],
-    ['909', 'Indiana Roll', 7.50, { d: 'crispy poulet mangue curry', a: ['indiana'] }],
-    ['910', 'Peach Roll', 7.50, { d: 'peche crispy thon mayo ciboulette', a: ['peach', 'peche roll'] }],
-    ['911', 'Chicken Hot Roll', 7.50, { d: 'spicy poulet', a: ['chicken hot', 'hot chicken'] }],
-    ['912', 'Tuna Hot Roll', 7.50, { d: 'spicy thon sauce sate', a: ['tuna hot', 'hot tuna'] }],
-    ['913', 'Summer Roll', 7.50, { d: 'color boursin saumon ciboulette', a: ['summer'] }],
-    ['914', 'Spring Thaï Roll', 7.50, { d: 'ciboulette mangue sauce curry poulet', a: ['spring thai', 'thai roll', 'thai'] }],
-    ['915', 'Salmon Tataki Roll', 7.90, { d: 'saumon tataki ciboulette cheese teriyaki epices', a: ['salmon tataki', 'saumon tataki roll'] }],
-    ['916', 'Cheesy Roll', 7.20, { d: 'saumon grille mangue ciboulette cheese sauce teriyaki', a: ['cheesy'] }],
-    ['917', 'Sésame Roll', 7.90, { d: 'tempura de crevette avocat cheese sauce teriyaki' }],
-    ['918', 'Crispy Végé', 7.20, { d: 'avocat mangue cheese sauce teriyaki oignon jeune' }]
-  ] },
-
-  { id: 'ama', n: 'Amazing Rolls (12 pièces)', t: '', say: [], p: 12, items: [
-    ['111A', 'Tiger Roll', 11.90, { o: 'tiger', d: 'avocat cheese', a: ['tiger'] }],
-    ['130',  'Buddha Roll', 12.90, { d: 'tempura crevette avocat cheddar' }],
-    ['131',  'Ozaka Roll', 12.90, { d: 'saumon grille surimi avocat mayo spicy sauce teriyaki', a: ['ozaka', 'osaka roll', 'osaka'] }],
-    ['132',  'Fuji Roll', 12.90, { d: 'mangue avocat crevette tempura mayo spicy', a: ['fuji'] }],
-    ['133',  'Dynamite Roll', 12.90, { d: 'poulet jalapenos mayo spicy sauce teriyaki mangue avocat' }]
-  ] },
-
-  { id: 'bur', n: 'Amazing Burgers (1 pièce)', t: '', say: [], p: 1, items: [
-    ['901',  'Salmon Burger', 12.90, { d: 'avocat coriandre mayo spicy oignons frits', a: ['burger saumon', 'saumon burger'] }],
-    ['901A', 'Chicken Burger', 12.90, { d: 'avocat coriandre mayo spicy oignons frits poulet frit', a: ['burger poulet', 'poulet burger'] }],
-    ['902',  'Tuna Burger', 13.90, { d: 'avocat coriandre mayo spicy oignons frits', a: ['burger thon', 'thon burger'] }],
-    ['902A', 'Crispy Shrimps', 13.90, { d: 'avocat coriandre mayo spicy oignons frits crevettes tempura mangue', a: ['burger crevette', 'crevette burger', 'shrimp burger', 'crispy shrimp burger'] }],
-    ['903',  'Veggie Burger', 11.90, { d: 'avocat coriandre mayo spicy oignons frits', a: ['burger vegetarien'] }],
-    ['903A', 'Buddha Burger', 14.90, { d: 'riz frit panko cheddar fondu oignons frits sauce teriyaki mayo spicy saumon grille avocat coriandre' }],
-    ['904',  'Cooked Salmon Burger', 12.90, { d: 'avocat coriandre mayo spicy oignons frits', a: ['cooked salmon', 'burger saumon cuit', 'saumon cuit burger'] }],
-    ['904A', 'Dynamite Burger', 14.90, { d: 'riz frit panko jalapenos epices spicy oignons frits poulet frit mangue avocat mayo spicy coriandre' }]
+    ['705',  'Oeuf de saumon', 4.20, { a: ['oeuf saumon', 'ikura'] }],
+    ['',     'Truffe/Parmesan (Noël)', 6.90, { id: 'tulipe-truffe', a: ['truffe', 'truffe parmesan'] }],
+    ['',     'Foie gras (Noël)', 6.90, { id: 'tulipe-foie-gras', a: ['foie gras'] }],
+    ['',     'Caviar (Noël)', 9.90, { id: 'tulipe-caviar', a: ['caviar'] }]
   ] },
 
   { id: 'pok', n: 'Poké Bowl', t: 'Poké', say: ['poke bowl', 'poke ball', 'poke bol', 'pokebowl', 'pokeball', 'poke', 'bowl'], items: [
-    ['803', 'Poulet', 14.90, { d: 'avocat algues concombre ciboulette' }],
-    ['804', 'Thon cru', 16.90, { d: 'avocat algues concombre ciboulette' }],
-    ['805', 'Saumon cru', 14.90, { d: 'avocat algues concombre ciboulette' }],
-    ['806', 'Anguille grillée', 15.90, { d: 'avocat algues concombre ciboulette', a: ['anguille'] }]
+    ['803', 'Poulet', 15.90, { d: 'avocat mangue algues parmesan teriyaki ciboulette' }],
+    ['804', 'Thon cru', 17.90, { d: 'avocat algues mangue ciboulette teriyaki' }],
+    ['805', 'Saumon cru', 14.90, { d: 'mangue avocat algues ciboulette teriyaki' }],
+    ['806', 'Anguille grillée', 15.90, { d: 'champignons avocat concombre ciboulette sesame', a: ['anguille'] }],
+    ['',    'Tempura crevette', 17.90, { id: 'poke-tempura', d: 'algues edamame mangue teriyaki ciboulette sesame', a: ['crevette', 'crevette tempura'] }],
+    ['',    'Végétarien', 14.90, { id: 'poke-vege', d: 'mangue concombre avocat edamame algues teriyaki ciboulette' }]
   ] },
 
-  { id: 'bao', n: 'Bao (1 pièce)', t: 'Bao', say: ['bao bun', 'bao'], p: 1, items: [
-    ['920', 'Saumon grillé', 7.50, { d: 'avocat mayo spicy sesames', a: ['saumon'] }],
-    ['921', 'Tempura de crevettes', 7.90, { d: 'concombre mayo spicy sesames', a: ['crevette', 'crevette tempura'] }],
-    ['922', 'Poulet frit', 7.50, { d: 'concombre mayo spicy sesames', a: ['poulet'] }],
-    ['923', 'Végétarien', 7.50, { d: 'mangue avocat concombre ciboulette teriyaki mayo spicy sesames' }]
+  { id: 'chi', n: 'Chirashi', t: 'Chirashi', say: ['chirashi'], items: [
+    ['34',  'Thon', 17.90],
+    ['34A', 'Anguille grillée', 17.90, { a: ['anguille'] }],
+    ['35',  'Saumon', 16.00],
+    ['35A', 'Saumon/Thon', 16.90],
+    ['36',  'Mixte', 17.90, { d: 'thon saumon daurade crevette maquereau poulpe' }],
+    ['',    'Saumon/Avocat', 16.90, { id: 'chirashi-saumon-avocat' }],
+    ['',    'Saumon/Cheese', 16.90, { id: 'chirashi-saumon-cheese' }]
+  ] },
+
+  { id: 'sas', n: 'Sashimi', t: 'Sashimi', say: ['sashimi'], items: [
+    ['52',  'Saumon', null, { v: [['6 pièces', 8.00], ['12 pièces', 15.00]] }],
+    ['52A', 'Saumon/Thon', null, { v: [['6 pièces', 8.50], ['12 pièces', 16.50]] }],
+    ['53',  'Thon', null, { v: [['6 pièces', 9.00], ['12 pièces', 16.90]] }],
+    ['54',  'Maquereau', null, { v: [['6 pièces', 8.00], ['12 pièces', 14.00]] }],
+    ['55',  'Daurade', null, { v: [['6 pièces', 8.50], ['12 pièces', 16.90]] }],
+    ['56',  'Poulpe', null, { v: [['6 pièces', 8.50], ['12 pièces', 15.00]] }]
+  ] },
+
+  { id: 'tat', n: 'Tataki — poisson snacké (12 pièces)', t: 'Tataki', say: ['tataki'], p: 12, items: [
+    ['801', 'Thon snacké', 18.90, { d: 'ciboulette sauce teriyaki sesames epices', a: ['thon'] }],
+    ['802', 'Saumon snacké', 16.90, { d: 'ciboulette sauce teriyaki sesames epices', a: ['saumon'] }]
+  ] },
+
+  { id: 'pla', n: 'Plateaux', t: '', say: ['plateau'], items: [
+    ['15',  'Sushi World Mixte', 22.90, { p: 19, o: 'cr1', d: 'sashimi california saumon thon omelette crevette avocat oeuf de saumon' }],
+    ['15A', 'Crazy Saumon', 21.90, { p: 18, o: 'cr1', d: 'sashimi salmon concombre', a: ['crazy salmon'] }],
+    ['16',  'Sushi World Extra', 20.90, { p: 16, o: 'cr1', d: 'maki saumon thon' }],
+    ['16A', 'Crazy Grill', 20.90, { p: 24, o: 'cr1', d: 'crispy poulet avocat spring tempura de crevette california saumon' }],
+    ['17',  'Sushi World', 16.90, { p: 8, o: 'cr2', d: 'saumon crevette thon daurade' }],
+    ['18',  'Sushi World Plus', 18.90, { p: 11, o: 'cr2', d: 'sashimi saumon thon omelette' }],
+    ['19',  'Maki World', 16.90, { p: 24, o: 'cr1', d: 'saumon thon surimi avocat' }],
+    ['19A', 'Maki Color Mixte', 15.90, { p: 24, o: 'cr1', d: 'saumon thon surimi avocat', a: ['maki color'] }],
+    ['20',  'Maki World Extra', 22.90, { p: 32, o: 'cr1', d: 'saumon thon surimi avocat california' }],
+    ['21',  'California Extra', 18.90, { p: 24, o: 'cr1', d: 'saumon surimi poulet avocat sesames' }],
+    ['21A', 'Végétarien Roll Mixte', 18.90, { p: 24, o: 'cr1', d: 'crispy mangue avocat cheese california concombre spring', a: ['plateau vegetarien', 'vegetarien mixte'] }],
+    ['22',  'Snow World', 14.90, { p: 24, o: 'cr1', d: 'saumon cheese surimi avocat' }],
+    ['23',  'Salmon Roll Mixte', 21.90, { p: 24, o: 'cr1', d: 'spring crevette avocat california saumon' }],
+    ['23A', 'Japan Roll Mixte', 21.90, { p: 24, o: 'cr1', d: 'crispy saumon avocat malibu cheese salmon', a: ['japan roll'] }],
+    ['24',  'Temaki World', 18.90, { p: 4, d: 'avocat oeuf saumon crevette' }],
+    ['25',  'Grand Sashimi World', 26.90, { p: 24, o: 'cr2', d: 'thon saumon daurade maquereau poulpe', a: ['grand sashimi'] }],
+    ['26',  'Petit Sashimi World', 18.90, { p: 14, o: 'cr2', d: 'thon saumon daurade maquereau', a: ['petit sashimi'] }],
+    ['27',  'Yakitori World', 14.90, { p: 5, o: 'cr2', d: 'brochettes poulet boeuf fromage' }],
+    ['28',  'Yakitori World Extra', 19.90, { p: 8, o: 'cr2', d: 'brochettes saumon boulette poulet boeuf fromage' }],
+    ['29',  'Méga Yakitori World', 22.90, { p: 10, o: 'cr2', d: 'brochettes saumon poulet boulette boeuf fromage', a: ['mega yakitori'] }]
+  ] },
+
+  { id: 'lun', n: 'Lunch (midi seulement)', t: '', say: [], items: [
+    ['11',  'Maki Lunch', 16.90, { p: 24, o: 'cr1', d: 'crevette avocat concombre california saumon' }],
+    ['11A', 'Chicken Lunch', 13.90, { p: 10, o: 'cr1', d: 'spring roll poulet grille brochettes', a: ['lunch poulet'] }],
+    ['12',  'Sushi Lunch', 18.90, { p: 14, o: 'cr1', d: 'sashimi saumon thon' }],
+    ['12A', 'Japan Lunch', 17.90, { p: 20, o: 'cr1', d: 'spring roll crevette salmon concombre california saumon avocat' }],
+    ['13',  'Saumon Lunch', 16.90, { p: 6, o: 'cr1', d: 'brochettes', a: ['salmon lunch'] }],
+    ['14',  'Yaki Lunch', 14.90, { p: 4, o: 'cr1', d: 'brochettes saumon thon grille' }]
+  ] },
+
+  { id: 'par', n: 'Plateaux Party', t: '', say: [], items: [
+    ['29A', 'Rock\'n\'Roll', 42.90, { p: 44, d: 'tempura saumon cheese crevette avocat', a: ['rock and roll', 'rock'] }],
+    ['30',  'Menu 3 Party', 59.90, { p: 44, k: ['menu 3 party', 'menu trois party', 'menu 3', 'menu trois', '3 party', 'trois party', 'party 3', 'party trois'] }],
+    ['31',  'Menu 4 Party', 99.90, { p: 80, k: ['menu 4 party', 'menu quatre party', 'menu 4', 'menu quatre', '4 party', 'quatre party', 'party 4', 'party quatre'] }],
+    ['32',  'Menu 5 Party', 124.90, { p: 96, k: ['menu 5 party', 'menu cinq party', 'menu 5', 'menu cinq', '5 party', 'cinq party', 'party 5', 'party cinq'] }],
+    ['33',  'Menu Love', 38.90, { p: 26, a: ['love'] }]
   ] },
 
   { id: 'des', n: 'Desserts', t: '', say: ['dessert'], items: [
@@ -738,15 +880,66 @@ SW.CATS = [
     ['107',  'Moelleux au chocolat noir', 5.00, { a: ['moelleux', 'moelleux chocolat', 'fondant chocolat', 'fondant'] }],
     ['109',  'Perle de coco', 4.00, { p: 2, a: ['perle coco', 'coco'] }],
     ['110',  'Lychee', 5.00],
-    ['110A', 'Tiger banane Nutella', 8.00, { p: 12, d: 'sauce chocolat', a: ['tiger banane', 'tiger nutella', 'banane nutella'] }],
-    ['110B', 'Gyoza pomme', 4.00, { p: 3, a: ['gyoza aux pommes', 'gyoza dessert'] }],
-    ['',     'Mochi glacé', 5.00, { id: 'mochi', p: 2, o: 'mochi', a: ['mochi', 'bubbies'] }],
-    ['',     'Takumi Original Cheesecake', 7.00, { id: 'cheesecake', a: ['cheesecake', 'cheese cake', 'takumi'] }]
-  ] }
+    ['110A', 'Tiger banane Nutella', 8.00, { p: 12, a: ['tiger banane', 'tiger nutella', 'banane nutella'] }],
+    ['110B', 'Gyoza pomme', 4.50, { p: 3, a: ['gyoza aux pommes', 'gyoza dessert'] }],
+    ['',     'Mochi glacé', 5.00, { id: 'mochi', p: 2, o: 'mochi', a: ['mochi', 'moshi'] }],
+    ['',     'Cheesecake Takumi', 7.00, { id: 'cheesecake', a: ['cheesecake', 'cheese cake', 'takumi'] }]
+  ] },
+
+  { id: 'boi', n: 'Boissons', t: '', say: [], items: [
+    ['', 'Coca Cola', 2.80, { id: 'b-coca', a: ['coca'] }],
+    ['', 'Coca Cola Zero', 2.80, { id: 'b-coca-zero', k: ['coca cola zero', 'coca zero', 'cola zero', 'coca cola 0', 'coca 0'] }],
+    ['', 'Fanta Orange', 2.80, { id: 'b-fanta', a: ['fanta'] }],
+    ['', 'Sprite', 2.80, { id: 'b-sprite' }],
+    ['', 'Fuze Tea pétillant', 2.50, { id: 'b-fuze-petillant', a: ['ice tea petillant'] }],
+    ['', 'Fuze Tea Green tea', 2.80, { id: 'b-fuze-green', a: ['fuze tea vert', 'ice tea vert', 'ice tea green'] }],
+    ['', 'Fuze Tea Hibiscus', 2.80, { id: 'b-fuze-hibiscus', a: ['ice tea hibiscus'] }],
+    ['', 'Eau plate', 2.80, { id: 'b-eau-plate' }],
+    ['', 'Eau pétillante', 2.80, { id: 'b-eau-petillante', a: ['eau gazeuse'] }],
+    ['', 'Jus de goyave', 3.90, { id: 'b-jus-goyave' }],
+    ['', 'Jus de lychee', 3.90, { id: 'b-jus-lychee' }],
+    ['', 'Jus de mangue', 3.90, { id: 'b-jus-mangue' }],
+    ['', 'Arizona Grenade', 3.90, { id: 'b-arizona-grenade' }],
+    ['', 'Arizona Tea Honey', 3.90, { id: 'b-arizona-honey', a: ['arizona miel', 'arizona honey'] }],
+    ['', 'Arizona Blueberry', 3.90, { id: 'b-arizona-blueberry', a: ['arizona myrtille'] }],
+    ['', 'Ramune Matcha', 3.90, { id: 'b-ramune-matcha' }],
+    ['', 'Ramune Lychee', 3.90, { id: 'b-ramune-lychee' }],
+    ['', 'Ramune Plum', 3.90, { id: 'b-ramune-plum', a: ['ramune prune'] }],
+    ['', 'Tao jaune', 2.90, { id: 'b-tao-jaune' }],
+    ['', 'Tao vert', 2.90, { id: 'b-tao-vert' }],
+    ['', 'Bière Asahi', 4.90, { id: 'b-asahi', a: ['asahi'] }],
+    ['', 'Bière Ichiban', 4.90, { id: 'b-ichiban', a: ['ichiban', 'kirin', 'kirin ichiban'] }],
+    ['', 'Bière Iki', 4.90, { id: 'b-iki', a: ['iki'] }],
+    ['', 'Bière Uijin', 4.90, { id: 'b-uijin', a: ['uijin'] }],
+    ['', 'Bière Uijin Yuzu', 4.90, { id: 'b-uijin-yuzu', a: ['uijin yuzu', 'yuzu'] }],
+    ['', 'Bière Jupiler', 3.50, { id: 'b-jupiler', a: ['jupiler'] }],
+    ['', 'Vin blanc', 20.90, { id: 'b-vin-blanc' }],
+    ['', 'Vin rosé', 22.90, { id: 'b-vin-rose' }],
+    ['', 'Vin rouge', 23.90, { id: 'b-vin-rouge' }],
+    ['', 'Saké Shochikubai', 10.90, { id: 'b-sake-shochikubai', a: ['shochikubai'] }],
+    ['', 'Saké Junmai Ginjo', 13.90, { id: 'b-sake-junmai', a: ['junmai', 'sake junmai'] }]
+  ] },
+
+  // famille libre pour ce qui ne va nulle part ailleurs (se remplit depuis Carte > Modifier la carte)
+  { id: 'div', n: 'Autres', t: '', say: [], items: [] }
 ];
 
-/* Lectures à confirmer sur la carte papier (badge coupé ou flou sur la photo). */
-SW.A_VERIFIER = ['7', '30', '55A'];
+/* Remarques affichées dans « Carte » à côté de l'article concerné. */
+(function () {
+  var N = {}, i;
+  function set(ids, text) { ids.forEach(function (id) { N[id] = text; }); }
+  set(['7', '30', '55A'], 'numéro à vérifier sur la carte papier');
+  set(['86A', '505', '63A', 'sauce-sriracha', 'supp-avocat', '19A', '22', '61A', '610', '702', '703', '703A', '704', '704A', '705'],
+    'absent du site, prix de l\'ancienne carte');
+  set(['401', '403', '404', '406', '407', '408'], 'menthe absente du site, prix aligné sur la coriandre');
+  set(['25'], 'prix non affiché sur le site, ancien prix gardé');
+  set(['52', '52A', '53', '54', '55', '56'], 'prix des 12 pièces repris de l\'ancienne carte (le site ne donne que les 6)');
+  set(['tulipe-truffe', 'tulipe-foie-gras', 'tulipe-caviar'], 'édition de Noël, jusqu\'au 3 janvier d\'après le site');
+  SW.NOTES = N;
+})();
+
+/* Copie d'origine : sert de base aux modifications faites dans l'appli. */
+SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
 
 
 /* =====================================================================
@@ -772,7 +965,7 @@ SW.A_VERIFIER = ['7', '30', '55A'];
     bau: 'bao', rap: 'wrap', crispie: 'crispy', krispy: 'crispy', spicey: 'spicy',
     californie: 'california', sprint: 'spring', nutela: 'nutella', osaka: 'ozaka',
     chirachi: 'chirashi', shirashi: 'chirashi', tchirashi: 'chirashi', sachimi: 'sashimi',
-    boulettes: 'boulette'
+    boulettes: 'boulette', epice: 'spicy', epicee: 'spicy'
   };
 
   // Mots vides : ignorés dans les noms.
@@ -836,6 +1029,7 @@ SW.A_VERIFIER = ['7', '30', '55A'];
       var say = (cat.say || []).map(words).filter(function (p) { return p.length; });
       say.forEach(function (p) { addVocab(p); CAT_FIRST[p[0]] = 1; if (p.length === 1) CAT_WORD[p[0]] = 1; });
       cat._say = say;
+      cat._tw = toSet(words(cat.t || '').join(' '));          // mots du préfixe imprimé (« California », « Salmon Roll »)
       cat.items.forEach(function (row) {
         var x = row[3] || {};
         var it = {
@@ -844,7 +1038,9 @@ SW.A_VERIFIER = ['7', '30', '55A'];
           opt: x.o || null, variants: x.v || null
         };
         it.label = (cat.t ? cat.t + ' ' : '') + it.name;
-        var names = [words(it.name)].concat((x.a || []).map(words));
+        var names = [words(it.name)].concat((x.a || []).map(words)).map(function (n) {
+          return n.filter(function (w, k) { return n.indexOf(w) === k; });      // « Fuze Tea Green tea » : un mot ne compte qu'une fois
+        });
         it.nameSets = names.filter(function (n) { return n.length; }).map(function (n) {
           return n.map(function (w) { return { w: w, weak: !!WEAK[w] }; });
         });
@@ -858,7 +1054,10 @@ SW.A_VERIFIER = ['7', '30', '55A'];
         say.forEach(function (p) { p.forEach(function (w) { it.all[w] = 1; }); });
         it.nameSets.forEach(function (n) { addVocab(n.map(function (t) { return t.w; })); });
         addVocab(d);
-        (x.k || []).forEach(function (k) { PHRASES.push({ re: new RegExp('\\b' + deaccent(k).replace(/\s+/g, '\\s+') + '\\b', 'g'), id: it.id, len: k.length }); });
+        (x.k || []).forEach(function (k) {
+          var safe = deaccent(k).replace(/[^a-z0-9]+/g, ' ').trim();
+          if (safe) PHRASES.push({ re: new RegExp('\\b' + safe.replace(/ /g, '[\\s-]+') + '\\b', 'g'), id: it.id, len: safe.length });
+        });
         if (BY_ID[it.id]) throw new Error('Article en double dans la carte : ' + it.id);
         BY_ID[it.id] = it;
         if (it.code) BY_CODE[it.code.toUpperCase()] = it;
@@ -866,6 +1065,7 @@ SW.A_VERIFIER = ['7', '30', '55A'];
       });
     });
     PHRASES.sort(function (a, b) { return b.len - a.len; });
+    PHRASES.forEach(function (p, n) { p.mark = ' @' + n + '@ '; });
   }
 
   /* ---------- 3. Rapprochement des mots mal transcrits ---------- */
@@ -956,10 +1156,12 @@ SW.A_VERIFIER = ['7', '30', '55A'];
     });
     s = s.replace(/\b(\d{1,2})\s?(?:h|:)\s?(\d{2})(?![a-z0-9])/g, function (m, h, mi) { return +h < 24 && +mi < 60 ? ' @@t' + two(h) + mi + ' ' : m; });
     s = s.replace(/\b(\d{1,2})\s?h(?![a-z0-9])/g, function (m, h) { return +h < 24 ? ' @@t' + two(h) + '00 ' : m; });
-    PHRASES.forEach(function (p) { s = s.replace(p.re, ' @' + p.id + '@ '); });
+    PHRASES.forEach(function (p) { s = s.replace(p.re, p.mark); });
+    s = s.replace(/\bpush\s*-?\s*pops?\b/g, ' push pop ');
     s = s.replace(/n\s*[°º]/g, ' numero ');
     s = s.replace(/(\d)\s*[x×*](?=\s|\d|$)/g, '$1 x ');
     s = s.replace(/(^|\s)[x×*]\s*(\d)/g, '$1 x $2');
+    s = s.replace(/(^|\s)(\d{1,2})x(?=[a-z]{3})/g, '$1$2 x ');          // « 2xcoca »
     s = s.replace(/[,;:!?\n\r+]+/g, ' | ').replace(/\.(?!\d)/g, ' | ');
     s = s.replace(/[^a-z0-9|@-]+/g, ' ').replace(/-/g, ' ');
     return s.trim().split(/\s+/).filter(Boolean);
@@ -973,7 +1175,7 @@ SW.A_VERIFIER = ['7', '30', '55A'];
         toks.push(m[1] === 't' ? { t: 'META', k: 'time', v: m[2].slice(0, 2) + ':' + m[2].slice(2), raw: w } : { t: 'META', k: 'phone', v: m[2], raw: w });
         i++; continue;
       }
-      if ((m = /^@(.+)@$/.exec(w))) { toks.push({ t: 'ID', id: m[1], raw: w }); i++; continue; }
+      if ((m = /^@(\d+)@$/.exec(w)) && PHRASES[+m[1]]) { toks.push({ t: 'ID', id: PHRASES[+m[1]].id, raw: w }); i++; continue; }
       if (w === 'emporter' || w === 'livraison' || w === 'livrer' || (w === 'place' && raw[i - 1] === 'sur')) {
         toks.push({ t: 'META', k: 'mode', v: w === 'emporter' ? 'emporter' : w === 'place' ? 'surplace' : 'livraison', raw: w }); i++; continue;
       }
@@ -983,7 +1185,7 @@ SW.A_VERIFIER = ['7', '30', '55A'];
       }
       if (w === 'nom' || w === 'telephone' || w === 'tel') { toks.push({ t: 'KEY', k: w === 'nom' ? 'name' : 'phone', raw: w }); i++; continue; }
       if (w === '|') { toks.push({ t: 'SEP', raw: w }); i++; continue; }
-      if ((m = /^(\d+)([abc]?)$/.exec(w))) {
+      if ((m = /^(\d+)([a-z]?)$/.exec(w)) && (!m[2] || 'abc'.indexOf(m[2]) >= 0 || BY_CODE[(m[1] + m[2]).toUpperCase()])) {
         toks.push({ t: 'NUM', v: parseInt(m[1], 10), s: m[2].toUpperCase(), raw: w, digits: true }); i++; continue;
       }
       var num = parseNumberWords(raw, i);
@@ -1032,7 +1234,7 @@ SW.A_VERIFIER = ['7', '30', '55A'];
     for (i = 0; i < toks.length - 1; i++) {
       var a = toks[i], b = toks[i + 1];
       if (a.t !== 'NUM' || a.s) continue;
-      var letter = (b.t === 'WORD' || b.t === 'MARK' || b.t === 'FOIS') ? SUFFIX[b.raw] : null;
+      var letter = (b.t === 'WORD' || b.t === 'MARK' || b.t === 'FOIS') ? (SUFFIX[b.raw] || (/^[a-z]$/.test(b.raw) ? b.raw.toUpperCase() : null)) : null;
       if (b.t === 'FOIS' && b.raw === 'x') letter = null;
       if (b.prep && toks[i + 2] && ((toks[i + 2].t === 'WORD' && !toks[i + 2].stop) || toks[i + 2].t === 'META')) letter = null;
       if (letter && BY_CODE[a.v + letter]) {
@@ -1084,16 +1286,18 @@ SW.A_VERIFIER = ['7', '30', '55A'];
         var has = ws.indexOf(N[k].w) >= 0;
         if (N[k].weak) { if (has) mw++; else missw++; } else { if (has) m++; else miss++; }
       }
-      var eV = 0, eO = 0, d = 0;
+      var eV = 0, eO = 0, eW = 0, d = 0;
       for (k = 0; k < ws.length; k++) {
         var w = ws[k];
-        if (inN[w] || covered[k] || WEAK[w]) continue;
+        if (inN[w] || covered[k]) continue;
+        if (WEAK[w]) { eW++; continue; }                             // « roll » dit, mais ce n'en est pas un
         if (it.D[w] && !CAT_WORD[w]) d++; else if (VOCAB[w]) eV++; else eO++;
       }
       if (m === 0 && !cov && d === 0) continue;
-      var s, exact = m > 0 && miss === 0 && missw === 0 && eV === 0;
+      // nom complet et rien d'autre ; pour « Maki Saumon », il faut aussi avoir dit « maki »
+      var s, exact = m > 0 && miss === 0 && missw === 0 && eV === 0 && eW === 0 && (!!cov || !it.cat.t);
       if (m === 0 && !cov) s = 0.6 * d - 1.5 * eV - 0.3 * eO;      // retrouvé par un ingrédient seulement
-      else s = (cov ? 3 : 0) + 2 * m + 0.3 * mw + 0.5 * d - 1.5 * eV - 0.3 * eO - 0.6 * miss + (exact ? 1.5 : 0);
+      else s = (cov ? 3 : 0) + 2 * m + 0.3 * mw + 0.5 * d - 1.5 * eV - 0.3 * eO - 0.6 * miss - eW + (exact ? 1.5 : 0);
       if (!best || s > best.s) best = { s: s, m: m, eV: eV, cat: !!cov, it: it };
     }
     return best;
@@ -1107,8 +1311,10 @@ SW.A_VERIFIER = ['7', '30', '55A'];
     list.sort(function (a, b) { return b.s - a.s; });
     var top = list[0], second = list[1];
     if (top.s >= 2 && top.eV === 0 && top.m >= 1 && (!second || top.s - second.s >= 1.2)) return { status: 'ok', it: top.it, s: top.s };
-    var floor = Math.max(0.4, top.s - 2.5), limit = (top.m === 0 && top.cat) ? 14 : 8;
-    var cands = list.filter(function (c) { return c.s >= floor; }).slice(0, limit).map(function (c) { return c.it; });
+    // toute une famille demandée (« maki », « push pop », « une bière ») : on la montre en entier
+    var floor = Math.max(0.4, top.s - 2.5), pool = list.filter(function (c) { return c.s >= floor; });
+    var oneFamily = pool.every(function (c) { return c.it.cat === top.it.cat; });
+    var cands = pool.slice(0, (top.m === 0 && top.cat) || oneFamily ? 16 : 8).map(function (c) { return c.it; });
     return cands.length ? { status: 'amb', cands: cands } : { status: 'unk' };
   }
 
@@ -1233,6 +1439,7 @@ SW.A_VERIFIER = ['7', '30', '55A'];
     }
     function pushNamed(it, ws, q, heard) {
       var e = entryFor(it, q.qty, q.explicit, false, heard);
+      e.words = ws;
       applyWordsTo(e, ws);
       // « 2 salade de choux » : 2 est aussi le numéro de cet article
       if (q.codeLike && q.codeLike === it.code) e.check = true;
@@ -1321,6 +1528,27 @@ SW.A_VERIFIER = ['7', '30', '55A'];
           }
           var picked = pickOptions(it0, mine);
           if (picked.length) { addOptions(last, picked); i += used; took = true; }
+        }
+        // « sushi world avec riz » : choux et riz sont déjà compris, ce n'est pas un riz en plus
+        if (!took && def && def.auto) {
+          var incl = words(def.auto), j4 = i + 1;
+          var isIncl = function (t) { return !!t && t.t === 'WORD' && incl.indexOf(t.w) >= 0; };
+          while (isIncl(toks[j4]) || (toks[j4] && toks[j4].t === 'SEP' && toks[j4].raw === 'et' && isIncl(toks[j4 + 1]))) j4++;
+          if (j4 > i + 1) { i = j4 - 1; took = true; }
+        }
+        // « chirashi saumon avec avocat », « 35 avec avocat » : la suite fait peut-être partie du nom
+        if (!took && last && fresh && last.type !== 'unk') {
+          var baseWs = last.words || (last.type === 'item' ? words(BY_ID[last.id].label) : null), more = [], j3 = i + 1;
+          while (toks[j3] && toks[j3].t === 'WORD') { more.push(toks[j3].w); j3++; }
+          for (var n3 = more.length; baseWs && n3 >= 1 && !took; n3--) {
+            var all = baseWs.concat(more.slice(0, n3)), rj = matchWords(all);
+            if (rj.status !== 'ok') continue;
+            var e3 = entryFor(rj.it, last.qty, !!last.qtyExplicit, false, last.heard);
+            e3.words = all; e3.note = last.note || '';
+            applyWordsTo(e3, all);
+            out[out.length - 1] = e3; last = e3;
+            i += n3; took = true;
+          }
         }
         if (!took) { fresh = false; segItemFirst = null; }
         continue;
@@ -1414,7 +1642,7 @@ SW.A_VERIFIER = ['7', '30', '55A'];
     limit = limit || 8;
     var q = deaccent(text).trim(), m;
     if (!q) return [];
-    if ((m = /^(\d+)\s*([abc]?)$/.exec(q))) {
+    if ((m = /^(\d+)\s*([a-z]?)$/.exec(q))) {
       var pre = m[1] + m[2].toUpperCase();
       return ITEMS.filter(function (it) { return it.code && it.code.indexOf(pre) === 0; })
         .sort(function (a, b) { return a.code.length - b.code.length || parseInt(a.code, 10) - parseInt(b.code, 10) || (a.code < b.code ? -1 : 1); })
@@ -1428,12 +1656,15 @@ SW.A_VERIFIER = ['7', '30', '55A'];
       for (var i = 0; i < qs.length; i++) {
         var w = qs[i], bestW = 0;
         if (it.code && it.code.toLowerCase() === w) bestW = 4;
-        for (var k = 0; k < nameToks.length && bestW < 3; k++) {
+        for (var k = 0; k < nameToks.length; k++) {
           var tkn = nameToks[k];
           if (tkn.indexOf(w) !== 0) continue;
           var inName = it.nameSets[0].some(function (x) { return x.w === tkn; });
           var inCat = it.cat._say.some(function (p) { return p.indexOf(tkn) >= 0; });
-          bestW = Math.max(bestW, inName ? 3 : inCat ? 2.5 : it.D[tkn] ? 1 : 2);
+          // le préfixe de la famille compte autant que le nom : « cali sau » = California Saumon avant Push-Pop California saumon ;
+          // un mot entier passe devant un début de mot : « vin » = le vin avant le riz vinaigré
+          var val = (inName || it.cat._tw[tkn] ? 3 : inCat ? 2.5 : it.D[tkn] ? 1 : 2) + (tkn === w ? 0.3 : 0);
+          if (val > bestW) bestW = val;
         }
         if (!bestW) return;
         score += bestW;
@@ -1597,8 +1828,7 @@ SW.A_VERIFIER = ['7', '30', '55A'];
           var chosen = (l.opts || []).map(function (i) { return def.ch[i]; }).filter(Boolean);
           if (it.opt === 'cr1') text('+ ' + (chosen.length ? chosen[0][1].toLowerCase() : 'choux ou riz ?'), { pre: '    ' });
           else if (chosen.length) {
-            text((it.opt === 'avo' ? '+ ' : def.label + ' : ') +
-              chosen.map(function (ch) { return ch[1] + (ch[2] ? ' ' + money(ch[2]) : ''); }).join(', '), { pre: '    ', indent: '      ' });
+            text(def.label + ' : ' + chosen.map(function (ch) { return ch[1] + (ch[2] ? ' ' + money(ch[2]) : ''); }).join(', '), { pre: '    ', indent: '      ' });
           }
         }
       }
@@ -1702,6 +1932,89 @@ SW.A_VERIFIER = ['7', '30', '55A'];
     set: function (k, v) { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* idem */ } }
   };
 
+  /* ---------- la carte : celle d'origine + les changements faits sur cet appareil ---------- */
+
+  function rowId(row) { return (row[3] && row[3].id) || row[0]; }
+  var BASE = {};                 // id -> { cat, row } dans la carte d'origine
+  SW.CATS_BASE.forEach(function (cat) { cat.items.forEach(function (row) { BASE[rowId(row)] = { cat: cat, row: row }; }); });
+  var idSeq = 0;
+  function newId() { return 'x' + Date.now().toString(36) + (idSeq++).toString(36); }
+  function cents(n) { return Math.round(n * 100); }
+
+  // Ne garde que ce qui a la bonne forme (mémoire abîmée, texte collé depuis un autre appareil...)
+  function cleanCustom(c) {
+    var out = { edits: {}, added: [], hidden: [], seen: [] }, used = {};
+    if (!c || typeof c !== 'object') return out;
+    function str(v, max) { return typeof v === 'string' ? v.trim().slice(0, max) : ''; }
+    function price(v) { return typeof v === 'number' && isFinite(v) && v >= 0 && v < 100000 ? Math.round(v * 100) / 100 : null; }
+    function list(v) { return Array.isArray(v) ? v.map(function (x) { return str(x, 40); }).filter(Boolean).slice(0, 8) : []; }
+    function code(v) { v = str(v, 6).toUpperCase(); return /^\d{1,4}[A-Z]?$/.test(v) ? v : ''; }
+    function pcs(v) { return typeof v === 'number' && v >= 0 && v < 1000 ? Math.round(v) : 0; }
+    var edits = c.edits && typeof c.edits === 'object' ? c.edits : {};
+    Object.keys(edits).forEach(function (id) {
+      var e = edits[id], o = {};
+      if (!BASE[id] || !e || typeof e !== 'object') return;
+      if (typeof e.code === 'string') o.code = code(e.code);          // '' = sans numéro
+      if (str(e.name, 60)) o.name = str(e.name, 60);
+      if (price(e.price) != null) o.price = price(e.price);
+      if (Array.isArray(e.vp)) o.vp = e.vp.slice(0, 4).map(price);
+      if (typeof e.p === 'number') o.p = pcs(e.p);
+      if (list(e.a).length) o.a = list(e.a);
+      if (Object.keys(o).length) out.edits[id] = o;
+    });
+    (Array.isArray(c.added) ? c.added : []).slice(0, 300).forEach(function (a) {
+      if (!a || typeof a !== 'object' || !str(a.name, 60) || price(a.price) == null) return;
+      var id = typeof a.id === 'string' && /^x[a-z0-9]{4,24}$/.test(a.id) && !used[a.id] && !BASE[a.id] ? a.id : newId();
+      used[id] = 1;
+      out.added.push({ id: id, cat: str(a.cat, 12), code: code(a.code), name: str(a.name, 60), price: price(a.price), p: pcs(a.p), a: list(a.a) });
+    });
+    ['hidden', 'seen'].forEach(function (k) {
+      if (Array.isArray(c[k])) out[k] = c[k].filter(function (id, i) { return typeof id === 'string' && BASE[id] && c[k].indexOf(id) === i; });
+    });
+    return out;
+  }
+
+  var custom = cleanCustom(store.get('cmd.menu', null));
+  var model = [];                // les familles, chaque article avec son état : '' | 'mod' | 'add' | 'hid'
+
+  function menuModel() {
+    var cats = JSON.parse(JSON.stringify(SW.CATS_BASE)), byId = {}, hid = {};
+    custom.hidden.forEach(function (id) { hid[id] = 1; });
+    cats.forEach(function (cat) {
+      byId[cat.id] = cat;
+      cat.rows = cat.items.map(function (row) {
+        var id = rowId(row), e = custom.edits[id], x = row[3] || (row[3] = {});
+        if (e) {
+          if (e.code != null && e.code !== row[0]) { x.id = id; row[0] = e.code; }   // l'identifiant reste celui d'origine
+          if (e.name != null) row[1] = e.name;
+          if (e.price != null && !x.v) row[2] = e.price;
+          if (e.vp && x.v) x.v = x.v.map(function (v, i) { return [v[0], e.vp[i] != null ? e.vp[i] : v[1]]; });
+          if (e.p != null) x.p = e.p;
+          if (e.a) x.a = (x.a || []).concat(e.a);
+        }
+        return { id: id, row: row, state: hid[id] ? 'hid' : e ? 'mod' : '' };
+      });
+    });
+    custom.added.forEach(function (a) {
+      var cat = byId[a.cat] || byId.div || cats[cats.length - 1];
+      cat.rows.push({ id: a.id, row: [a.code, a.name, a.price, { id: a.id, p: a.p, a: a.a }], state: 'add' });
+    });
+    return cats;
+  }
+  function useModel() {
+    model = menuModel();
+    SW.CATS = model.map(function (cat) {
+      return { id: cat.id, n: cat.n, t: cat.t, say: cat.say, p: cat.p,
+        items: cat.rows.filter(function (r) { return r.state !== 'hid'; }).map(function (r) { return r.row; }) };
+    });
+    SW.rebuildMenu();
+  }
+  // Une carte modifiée qui ne se charge pas ne doit jamais bloquer la prise de commande.
+  function applyMenu() {
+    try { useModel(); } catch (e) { custom = cleanCustom(null); useModel(); }
+  }
+  applyMenu();
+
   var DEFAULTS = { shop: 'Sushi World', footer: '', printMode: 'app', ip: '', cols: 48, copies: 1, big: true, accents: false, lang: 'fr-BE', autoReturn: true };
   var st = Object.assign({}, DEFAULTS, store.get('cmd.settings', {}));
   var hist = store.get('cmd.hist', []);
@@ -1793,9 +2106,10 @@ SW.A_VERIFIER = ['7', '30', '55A'];
 
   /* ---------- affichage ---------- */
 
-  function badge(it, small) {
-    return it && it.code ? '<span class="badge' + (small ? ' sm' : '') + '">' + esc(it.code) + '</span>' : '<span class="badge none' + (small ? ' sm' : '') + '" aria-hidden="true"></span>';
+  function badgeCode(code, small) {
+    return code ? '<span class="badge' + (small ? ' sm' : '') + '">' + esc(code) + '</span>' : '<span class="badge none' + (small ? ' sm' : '') + '" aria-hidden="true"></span>';
   }
+  function badge(it, small) { return badgeCode(it && it.code, small); }
   function itemName(it, line) {
     var pcs = it.pcs ? it.pcs + (it.pcs > 1 ? ' pièces' : ' pièce') : '';
     if (it.variants) pcs = line && line.variant != null ? it.variants[line.variant][0] : '';
@@ -1810,7 +2124,12 @@ SW.A_VERIFIER = ['7', '30', '55A'];
 
   function lineHtml(l) {
     var fl = flashUids[l.uid] ? ' flash' : '';
-    if (l.type === 'item' && !SW.item(l.id)) l = { uid: l.uid, type: 'unk', heard: 'article ' + l.id + ' (plus sur la carte)', qty: l.qty };
+    if (l.type === 'item' && !SW.item(l.id)) {       // article retiré de la carte depuis qu'il a été saisi
+      var was = BASE[l.id] ? (BASE[l.id].cat.t ? BASE[l.id].cat.t + ' ' : '') + BASE[l.id].row[1] : 'Un article supprimé';
+      return '<li class="line ask' + fl + '" data-uid="' + l.uid + '"><p class="q">' + (l.qty > 1 ? l.qty + ' × ' : '') + esc(was) + ' : retiré de la carte</p>' +
+        '<div class="tools"><p>Supprime cette ligne, ou remets l\'article avec Carte puis Modifier.</p>' +
+        '<button type="button" class="del" data-act="del" aria-label="Supprimer cette ligne">' + ICON.bin + '</button></div></li>';
+    }
     if (l.type === 'amb' || l.type === 'unk') {
       var h = '<li class="line ask' + fl + '" data-uid="' + l.uid + '">';
       if (l.type === 'amb') {
@@ -2034,11 +2353,17 @@ SW.A_VERIFIER = ['7', '30', '55A'];
   /* ---------- feuilles ---------- */
 
   function openSheet(id) { $(id).hidden = false; var f = $(id).querySelector('[data-close]'); if (f) f.focus(); }
-  function closeSheets() { Array.prototype.forEach.call(document.querySelectorAll('.sheet'), function (s) { s.hidden = true; }); }
+  function closeSheets() { Array.prototype.forEach.call(document.querySelectorAll('.sheet'), function (s) { s.hidden = true; }); menuEdit = false; form = null; }
+  function closeItemForm() { $('shItem').hidden = true; form = null; }
   document.addEventListener('click', function (ev) {
+    // le formulaire d'un article est posé sur la carte : le fermer ramène à la carte
+    if (ev.target.closest('[data-back]') || ev.target.id === 'shItem') { closeItemForm(); return; }
     if (ev.target.closest('[data-close]') || (ev.target.classList && ev.target.classList.contains('sheet'))) closeSheets();
   });
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeSheets(); });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    if (!$('shItem').hidden) closeItemForm(); else closeSheets();
+  });
 
   // « Tout effacer » demande une seconde pression
   var clearArmed = 0;
@@ -2059,32 +2384,240 @@ SW.A_VERIFIER = ['7', '30', '55A'];
     saveDraft(); render(); closeSheets();
   });
 
-  /* ---------- parcourir la carte (ajout au doigt, et contrôle des prix) ---------- */
+  /* ---------- la carte : ajouter au doigt, ou la modifier ---------- */
 
-  $('btnMenu').addEventListener('click', function () {
-    var box = $('menuList');
-    if (!box.innerHTML) {
-      var doubt = SW.A_VERIFIER || [];
-      box.innerHTML = SW.CATS.map(function (cat) {
-        return '<details class="cat"><summary><span>' + esc(cat.n) + '</span><span class="n">' + cat.items.length + '</span></summary><ul class="sugg flat">' +
-          cat.items.map(function (row) {
-            var it = SW.item((row[3] && row[3].id) || row[0]);
-            var p = it.variants ? it.variants.map(function (v) { return SW.money(v[1]); }).join(' / ') : SW.money(it.price);
-            var warn = doubt.indexOf(it.code) >= 0 ? '<small class="doubt">numéro à vérifier sur la carte</small>' : '';
-            return '<li><button type="button" data-id="' + esc(it.id) + '">' + badge(it, true) +
-              '<span class="nm">' + esc(it.name) + (it.pcs && !it.variants ? '<small>' + it.pcs + (it.pcs > 1 ? ' pièces' : ' pièce') + '</small>' : '') + warn + '</span><span class="pr">' + p + '</span></button></li>';
-          }).join('') + '</ul></details>';
-      }).join('');
-    }
-    menuFoot(); openSheet('shMenu');
-  });
+  var menuEdit = false;          // la feuille « Carte » sert à modifier au lieu d'ajouter à la commande
+  var form = null;               // article ouvert dans le formulaire
+  var TAGS = { mod: 'modifié', add: 'ajouté', hid: 'retiré' };
+
+  function catById(id) { for (var i = 0; i < model.length; i++) if (model[i].id === id) return model[i]; return null; }
+  function findRow(id) {
+    for (var i = 0; i < model.length; i++) for (var k = 0; k < model[i].rows.length; k++) if (model[i].rows[k].id === id) return { cat: model[i], r: model[i].rows[k] };
+    return null;
+  }
+  function rowPcs(cat, row) { var x = row[3] || {}; return x.v ? 0 : (x.p != null ? x.p : (cat.p || 0)); }
+  function noteFor(id) { return SW.NOTES && SW.NOTES[id] && custom.seen.indexOf(id) < 0 ? SW.NOTES[id] : ''; }
+  function editSummary() {
+    var m = Object.keys(custom.edits).length, a = custom.added.length, h = custom.hidden.length, parts = [];
+    if (m) parts.push(m + (m > 1 ? ' modifiés' : ' modifié'));
+    if (a) parts.push(a + (a > 1 ? ' ajoutés' : ' ajouté'));
+    if (h) parts.push(h + (h > 1 ? ' retirés' : ' retiré'));
+    return parts.join(', ');
+  }
+
+  function menuRowHtml(cat, r) {
+    var row = r.row, x = row[3] || {}, pcs = rowPcs(cat, row), note = noteFor(r.id);
+    var price = x.v ? x.v.map(function (v) { return SW.money(v[1]); }).join(' / ') : SW.money(row[2]);
+    return '<li><button type="button" data-id="' + esc(r.id) + '"' + (r.state === 'hid' ? ' class="off"' : '') + '>' + badgeCode(row[0], true) +
+      '<span class="nm"><span class="t">' + esc(row[1]) + '</span>' + (pcs ? '<small>' + pcs + (pcs > 1 ? ' pièces' : ' pièce') + '</small>' : '') +
+      (note ? '<small class="doubt">' + esc(note) + '</small>' : '') +
+      (menuEdit && r.state ? '<small class="tag ' + r.state + '">' + TAGS[r.state] + '</small>' : '') +
+      '</span><span class="pr">' + price + '</span></button></li>';
+  }
+
   function menuFoot() { var t = SW.totals(order); $('menuSum').textContent = order.lines.length ? t.count + (t.count > 1 ? ' articles' : ' article') + ' pour ' + euro(t.total) : 'Touche un article pour l\'ajouter'; }
+
+  function renderMenu(focusId) {
+    var box = $('menuList'), open = {};
+    Array.prototype.forEach.call(box.querySelectorAll('details[open]'), function (d) { open[d.getAttribute('data-cat')] = 1; });
+    var html = '';
+    model.forEach(function (cat) {
+      var rows = cat.rows.filter(function (r) { return menuEdit || r.state !== 'hid'; });
+      if (!rows.length && !menuEdit) return;
+      var shown = cat.rows.filter(function (r) { return r.state !== 'hid'; }).length;
+      html += '<details class="cat" data-cat="' + cat.id + '"' + (open[cat.id] ? ' open' : '') + '><summary><span>' + esc(cat.n) + '</span><span class="n">' + shown + '</span></summary><ul class="sugg flat">' +
+        rows.map(function (r) { return menuRowHtml(cat, r); }).join('') +
+        (menuEdit ? '<li><button type="button" class="addrow" data-add="' + cat.id + '">' + ICON.plus + 'Ajouter un article ici</button></li>' : '') + '</ul></details>';
+    });
+    box.innerHTML = html;
+    $('hMenu').textContent = menuEdit ? 'Modifier la carte' : 'La carte';
+    $('btnMenuEdit').hidden = menuEdit; $('menuLead').hidden = !menuEdit; $('menuTools').hidden = !menuEdit;
+    $('menuFootAdd').hidden = menuEdit; $('menuFootEdit').hidden = !menuEdit;
+    if (menuEdit) $('menuEditInfo').textContent = editSummary() || 'Aucune modification';
+    else menuFoot();
+    if (focusId) {
+      Array.prototype.forEach.call(box.querySelectorAll('button[data-id]'), function (b) {
+        if (b.getAttribute('data-id') !== focusId) return;
+        b.closest('details').open = true; b.classList.add('added');
+        if (b.scrollIntoView) b.scrollIntoView({ block: 'center' });
+      });
+    }
+  }
+  function setMenuEdit(on) {
+    menuEdit = on;
+    $('menuIo').hidden = true; $('btnMenuApply').hidden = true; ioMsg('');
+    renderMenu();
+    $('menuBody').scrollTop = 0;
+  }
+
+  $('btnMenu').addEventListener('click', function () { menuEdit = false; openSheet('shMenu'); setMenuEdit(false); });
+  $('btnMenuEdit').addEventListener('click', function () { setMenuEdit(true); });
+  $('btnMenuEditDone').addEventListener('click', function () { setMenuEdit(false); });
   $('menuList').addEventListener('click', function (ev) {
-    var b = ev.target.closest('button[data-id]'); if (!b) return;
+    var add = ev.target.closest('button[data-add]'), b = ev.target.closest('button[data-id]');
+    if (add) { openItemForm(null, add.getAttribute('data-add')); return; }
+    if (!b) return;
+    if (menuEdit) { openItemForm(b.getAttribute('data-id')); return; }
     addEntries([{ type: 'item', id: b.getAttribute('data-id'), qty: 1, variant: null, opts: [], note: '' }]);
     $('heard').hidden = true; lastBatch = null;
     b.classList.remove('added'); void b.offsetWidth; b.classList.add('added');
     menuFoot();
+  });
+
+  /* ----- le formulaire d'un article ----- */
+
+  function itemMsg(text) { var m = $('eMsg'); m.hidden = !text; m.textContent = text || ''; }
+  function formCode() { return $('eCode').value.replace(/\s+/g, '').toUpperCase(); }
+  function itemPreview() {
+    var cat = catById($('eCat').value) || model[0], code = formCode(), name = $('eName').value.trim();
+    $('eLabel').textContent = name ? 'Sur le ticket : ' + (code ? '(' + code + ') ' : '') + (cat.t ? cat.t + ' ' : '') + name : '';
+  }
+  function openItemForm(id, catId) {
+    var f = id ? findRow(id) : null;
+    if (id && !f) return;
+    var cat = f ? f.cat : (catById(catId) || model[0]), row = f ? f.r.row : null, x = (row && row[3]) || {};
+    form = { id: id || null, state: f ? f.r.state : 'new', v: x.v || null, pcsTouched: false, armed: 0 };
+    var isBase = !!(id && BASE[id]), e = isBase ? custom.edits[id] : null, own = [];
+    if (e && e.a) own = e.a;
+    else if (form.state === 'add') custom.added.forEach(function (a) { if (a.id === id) own = a.a || []; });
+
+    $('hItem').textContent = id ? 'Modifier l\'article' : 'Nouvel article';
+    $('eCat').innerHTML = model.map(function (c) { return '<option value="' + c.id + '">' + esc(c.n) + '</option>'; }).join('');
+    $('eCat').value = cat.id; $('eCat').disabled = isBase;
+    $('eCode').value = row ? row[0] : ''; $('eName').value = row ? row[1] : '';
+    $('ePriceLab').textContent = x.v ? 'Prix ' + x.v[0][0] + ' (€)' : 'Prix (€)';
+    $('ePrice').value = x.v ? SW.money(x.v[0][1]) : row ? SW.money(row[2]) : '';
+    $('ePrice2Wrap').hidden = !x.v; $('ePcsWrap').hidden = !!x.v;
+    if (x.v) { $('ePrice2Lab').textContent = 'Prix ' + x.v[1][0] + ' (€)'; $('ePrice2').value = SW.money(x.v[1][1]); }
+    var pcs = row ? rowPcs(cat, row) : (cat.p || 0);
+    $('ePcs').value = pcs || '';
+    $('eAlias').value = own.join(', ');
+    var note = id ? noteFor(id) : '';
+    $('eNote').hidden = !note; $('eNote').textContent = note ? 'À contrôler : ' + note + '. Enregistre pour retirer cette remarque.' : '';
+    var hide = $('btnItemHide'), base = $('btnItemBase');
+    hide.hidden = !id; base.hidden = !e;
+    hide.textContent = form.state === 'add' ? 'Supprimer' : form.state === 'hid' ? 'Remettre sur la carte' : 'Retirer de la carte';
+    $('itemMore').hidden = hide.hidden && base.hidden;
+    itemPreview(); itemMsg('');
+    $('shItem').hidden = false;
+    if (!id) $('eName').focus(); else $('shItem').querySelector('[data-back]').focus();
+  }
+  $('shItem').addEventListener('input', function (ev) {
+    if (!form) return;
+    if (ev.target.id === 'ePcs') form.pcsTouched = true;
+    itemPreview(); itemMsg('');
+  });
+  $('eCat').addEventListener('change', function () {
+    var cat = catById(this.value);
+    if (form && !form.id && !form.pcsTouched && cat) $('ePcs').value = cat.p || '';
+    itemPreview();
+  });
+
+  // numéro déjà porté par un autre article visible ?
+  function codeOwner(code, exceptId) {
+    if (!code) return null;
+    var its = SW.items();
+    for (var i = 0; i < its.length; i++) if (its[i].code && its[i].code.toUpperCase() === code && its[i].id !== exceptId) return its[i];
+    return null;
+  }
+  function readForm() {
+    function fail(msg, field) { itemMsg(msg); $(field).focus(); return null; }
+    var code = formCode(), name = $('eName').value.trim().replace(/\s+/g, ' ');
+    var p1 = $('ePrice').value.trim(), p2 = $('ePrice2').value.trim(), pc = $('ePcs').value.trim();
+    if (!name) return fail('Donne un nom à l\'article.', 'eName');
+    if (code && !/^\d{1,4}[A-Z]?$/.test(code)) return fail('Le numéro s\'écrit en chiffres, avec une lettre à la fin si besoin : 85 ou 85A.', 'eCode');
+    var own = codeOwner(code, form.id);
+    if (own) return fail('Le numéro ' + code + ' est déjà celui de « ' + own.label + ' ».', 'eCode');
+    if (!/\d/.test(p1)) return fail('Donne un prix (0 si c\'est offert).', 'ePrice');
+    if (form.v && !/\d/.test(p2)) return fail('Donne aussi le second prix.', 'ePrice2');
+    if (pc && !/^\d{1,3}$/.test(pc)) return fail('Le nombre de pièces s\'écrit en chiffres, ou reste vide.', 'ePcs');
+    return { cat: $('eCat').value, code: code, name: name, price: num(p1), price2: num(p2), pcs: pc ? parseInt(pc, 10) : 0,
+      a: $('eAlias').value.split(/[,;\n]/).map(function (t) { return t.trim(); }).filter(Boolean).slice(0, 8) };
+  }
+  function commitMenu(focusId) {
+    store.set('cmd.menu', custom);
+    applyMenu(); render();
+    closeItemForm();
+    renderMenu(focusId);
+  }
+  function saveItem(unhide) {
+    var v = readForm(); if (!v) return;
+    var id = form.id;
+    if (!id) {
+      id = newId();
+      custom.added.push({ id: id, cat: v.cat, code: v.code, name: v.name, price: v.price, p: v.pcs, a: v.a });
+    } else if (form.state === 'add') {
+      custom.added.forEach(function (a) { if (a.id === id) { a.cat = v.cat; a.code = v.code; a.name = v.name; a.price = v.price; a.p = v.pcs; a.a = v.a; } });
+    } else {
+      // on ne retient que ce qui diffère de la carte d'origine
+      var b = BASE[id], brow = b.row, bx = brow[3] || {}, e = {};
+      if (v.code !== brow[0]) e.code = v.code;
+      if (v.name !== brow[1]) e.name = v.name;
+      if (bx.v) { if (cents(v.price) !== cents(bx.v[0][1]) || cents(v.price2) !== cents(bx.v[1][1])) e.vp = [v.price, v.price2]; }
+      else {
+        if (cents(v.price) !== cents(brow[2])) e.price = v.price;
+        if (v.pcs !== rowPcs(b.cat, brow)) e.p = v.pcs;
+      }
+      if (v.a.length) e.a = v.a;
+      if (Object.keys(e).length) custom.edits[id] = e; else delete custom.edits[id];
+      if (SW.NOTES && SW.NOTES[id] && custom.seen.indexOf(id) < 0) custom.seen.push(id);
+      if (unhide) custom.hidden = custom.hidden.filter(function (h) { return h !== id; });
+    }
+    commitMenu(id);
+  }
+  $('btnItemSave').addEventListener('click', function () { if (form) saveItem(false); });
+  $('btnItemHide').addEventListener('click', function () {
+    if (!form || !form.id) return;
+    var id = form.id;
+    if (form.state === 'hid') { saveItem(true); return; }
+    if (form.state === 'add') {              // un article ajouté ici disparaît pour de bon : deux pressions
+      if (Date.now() - form.armed > 3500) { form.armed = Date.now(); this.textContent = 'Toucher encore pour supprimer'; return; }
+      custom.added = custom.added.filter(function (a) { return a.id !== id; });
+      commitMenu(); return;
+    }
+    custom.hidden.push(id); commitMenu(id);
+  });
+  $('btnItemBase').addEventListener('click', function () {
+    if (!form || !BASE[form.id]) return;
+    var id = form.id, code = BASE[id].row[0], own = codeOwner(code, id);
+    if (own) { itemMsg('Son numéro d\'origine, le ' + code + ', est maintenant celui de « ' + own.label + ' ». Change d\'abord celui-là.'); return; }
+    delete custom.edits[id]; commitMenu(id);
+  });
+
+  /* ----- garder ses modifications, ou les porter sur un autre appareil ----- */
+
+  var RESET_LABEL = 'Annuler toutes mes modifications';
+  function ioMsg(text, kind) { var m = $('menuIoMsg'); m.hidden = !text; m.className = 'msg ' + (kind || ''); m.textContent = text || ''; }
+  $('btnMenuCopy').addEventListener('click', function () {
+    var text = JSON.stringify({ carte: 1, edits: custom.edits, added: custom.added, hidden: custom.hidden, seen: custom.seen }), io = $('menuIo');
+    $('btnMenuApply').hidden = true;
+    function byHand() { io.hidden = false; io.value = text; io.focus(); io.select(); ioMsg('Copie ce texte et garde-le dans une note ou un message.'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { io.hidden = true; ioMsg('Copié. Colle-le dans une note pour le garder, ou sur l\'autre appareil avec « Coller ».', 'ok'); }, byHand);
+    } else byHand();
+  });
+  $('btnMenuPaste').addEventListener('click', function () {
+    var io = $('menuIo'); io.hidden = false; io.value = ''; $('btnMenuApply').hidden = false;
+    ioMsg('Colle ici le texte copié sur l\'autre appareil. Il remplace les modifications de celui-ci.'); io.focus();
+  });
+  $('btnMenuApply').addEventListener('click', function () {
+    var data = null;
+    try { data = JSON.parse($('menuIo').value); } catch (e) { /* ce n'est pas le bon texte */ }
+    if (!data || data.carte !== 1) { ioMsg('Ce texte ne vient pas du bouton « Copier » de cette appli.', 'warn'); return; }
+    custom = cleanCustom(data);
+    $('menuIo').hidden = true; $('btnMenuApply').hidden = true;
+    commitMenu();
+    ioMsg('Modifications reprises' + (editSummary() ? ' : ' + editSummary() : '') + '.', 'ok');
+  });
+  var resetArmed = 0;
+  $('btnMenuReset').addEventListener('click', function () {
+    var b = this;
+    if (Date.now() - resetArmed < 3500) {
+      custom = cleanCustom(null); resetArmed = 0; b.textContent = RESET_LABEL;
+      commitMenu(); ioMsg('La carte est revenue à celle d\'origine.', 'ok'); return;
+    }
+    resetArmed = Date.now(); b.textContent = 'Toucher encore pour tout annuler';
+    setTimeout(function () { if (resetArmed && Date.now() - resetArmed >= 3400) { b.textContent = RESET_LABEL; resetArmed = 0; } }, 3500);
   });
 
   /* ---------- impression ---------- */
@@ -2099,15 +2632,17 @@ SW.A_VERIFIER = ['7', '30', '55A'];
     c.n++; store.set('cmd.counter', c);
     return c.n;
   }
+  // mise en page du ticket : un ticket gardé n'est réutilisé tel quel que si elle n'a pas changé
+  function fmtKey() { return [st.cols, st.accents ? 1 : 0, st.big ? 1 : 0, st.shop, st.footer].join('|'); }
   function remember(o) {
     var key = dayKey(o.printedAt) + '#' + o.n, snap = JSON.parse(JSON.stringify(o));
     hist = hist.filter(function (h) { return h.key !== key; });
-    hist.unshift({ key: key, n: o.n, ts: o.printedAt, total: SW.totals(o).total, order: snap });
+    hist.unshift({ key: key, n: o.n, ts: o.printedAt, total: SW.totals(o).total, order: snap, rows: SW.buildTicket(snap, st), fmt: fmtKey() });
     hist = hist.slice(0, 60);
     store.set('cmd.hist', hist);
   }
   function showPreview(o) {
-    var rows = SW.buildTicket(o, st);
+    var rows = o.rows || SW.buildTicket(o, st);
     $('preview').className = 'tk c' + st.cols;
     $('preview').innerHTML = SW.ticketHtml(rows, st.cols);
   }
@@ -2130,7 +2665,7 @@ SW.A_VERIFIER = ['7', '30', '55A'];
 
   // Envoie une commande à l'imprimante selon le réglage. done(ok, messageHtml)
   function sendTicket(o, done) {
-    var rows = SW.buildTicket(o, st), xml = SW.ticketXml(rows, st);
+    var rows = o.rows || SW.buildTicket(o, st), xml = SW.ticketXml(rows, st);
     if (st.printMode === 'net') {
       if (!st.ip) { done(false, 'Indique l\'adresse IP de l\'imprimante dans les réglages.'); return; }
       var rq = SW.eposRequest(st.ip, xml), ctl = window.AbortController ? new AbortController() : null;
@@ -2175,10 +2710,12 @@ SW.A_VERIFIER = ['7', '30', '55A'];
   }
   $('btnSend').addEventListener('click', function () {
     var o = sending; if (!o) return;
-    if (!o.n) o.n = nextNumber();
-    o.printedAt = Date.now();
-    if (o === order) { saveDraft(); render(); }
-    remember(o);
+    if (!o.rows) {                           // o.rows : copie d'un ticket déjà imprimé, qui repart à l'identique
+      if (!o.n) o.n = nextNumber();
+      o.printedAt = Date.now();
+      if (o === order) { saveDraft(); render(); }
+      remember(o);
+    }
     showPreview(o);
     this.disabled = true; printMsg('Envoi…');
     sendTicket(o, afterSend);
@@ -2211,6 +2748,8 @@ SW.A_VERIFIER = ['7', '30', '55A'];
     if (re) {
       var h = hist[+re.getAttribute('data-re')]; if (!h) return;
       sending = JSON.parse(JSON.stringify(h.order));
+      // même prix et mêmes lignes qu'au moment de l'impression, même si la carte a changé depuis
+      if (h.rows && h.fmt === fmtKey()) sending.rows = h.rows;
       closeSheets(); showPreview(sending);
       $('printWarn').hidden = true; $('btnSend').disabled = false; $('printGo').hidden = false; $('printAfter').hidden = true; printMsg('');
       openSheet('shPrint');
@@ -2236,7 +2775,7 @@ SW.A_VERIFIER = ['7', '30', '55A'];
     $('sIpWrap').hidden = st.printMode !== 'net'; $('sReturnWrap').hidden = st.printMode !== 'app';
     $('sModeHelp').textContent = MODE_HELP[st.printMode];
     var n = SW.items().length;
-    $('about').textContent = n + ' articles de la carte en mémoire. ' + (hosted ? '' : 'Page ouverte hors ligne ou en aperçu : la dictée intégrée et le lien vers l\'appli Epson demandent une adresse https.');
+    $('about').textContent = n + ' articles sur la carte' + (editSummary() ? ' (' + editSummary() + ' sur cet appareil)' : '') + '. Pour changer un prix ou ajouter un article : bouton Carte, puis Modifier. ' + (hosted ? '' : 'Page ouverte hors ligne ou en aperçu : la dictée intégrée et le lien vers l\'appli Epson demandent une adresse https.');
   }
   $('btnSet').addEventListener('click', function () { fillSettings(); $('testMsg').hidden = true; openSheet('shSet'); });
   $('shSet').addEventListener('change', function () {
@@ -2245,7 +2784,8 @@ SW.A_VERIFIER = ['7', '30', '55A'];
     saveSettings(); fillSettings();
   });
   $('btnTest').addEventListener('click', function () {
-    var test = { test: true, n: null, printedAt: Date.now(), mode: 'emporter', lines: [{ uid: 't', type: 'item', id: '85A', qty: 2, variant: null, opts: [], note: 'essai' }] };
+    var line = SW.item('85A') ? { uid: 't', type: 'item', id: '85A', qty: 2, variant: null, opts: [], note: 'essai' } : { uid: 't', type: 'free', name: 'Article d\'essai', price: 7.5, qty: 2, note: 'essai' };
+    var test = { test: true, n: null, printedAt: Date.now(), mode: 'emporter', lines: [line] };
     var m = $('testMsg'); m.hidden = false; m.className = 'msg'; m.textContent = 'Envoi…';
     sendTicket(test, function (ok, html) { m.className = 'msg ' + (ok === false ? 'warn' : ok ? 'ok' : ''); m.innerHTML = html; });
   });
@@ -2256,6 +2796,7 @@ SW.A_VERIFIER = ['7', '30', '55A'];
     if (ev.key === 'cmd.draft') { order = store.get('cmd.draft', null) || newOrder(); lastBatch = null; $('heard').hidden = true; closeSheets(); render(); renderInfos(); }
     else if (ev.key === 'cmd.hist') hist = store.get('cmd.hist', []);
     else if (ev.key === 'cmd.settings') st = Object.assign({}, DEFAULTS, store.get('cmd.settings', {}));
+    else if (ev.key === 'cmd.menu') { custom = cleanCustom(store.get('cmd.menu', null)); applyMenu(); closeSheets(); render(); }
   });
 
   render(); renderInfos();
@@ -2273,7 +2814,7 @@ SW.A_VERIFIER = ['7', '30', '55A'];
     }
   }
 
-  SW._app = { state: function () { return order; }, settings: function () { return st; }, handlePhrase: handlePhrase };
+  SW._app = { state: function () { return order; }, settings: function () { return st; }, handlePhrase: handlePhrase, menu: function () { return custom; } };
 })(SW);
 
 </script>
