@@ -625,7 +625,7 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
 <div id="printArea" aria-hidden="true"></div>
 
 <script>
-var SW = { BUILD: '18/12/2026 16:51' };
+var SW = { BUILD: '18/12/2026 17:31' };
 /* =====================================================================
    LA CARTE
    ---------------------------------------------------------------------
@@ -637,7 +637,8 @@ var SW = { BUILD: '18/12/2026 16:51' };
    des sushi (37 à 51A, 84) et des maki (64 à 76A), le maki Avocat (72A, absent
    du site) et le prix du maki Saumon/Avocat (6,50 ; le site affiche 6,00).
    Ajoutés à la demande du restaurant, absents du site : Ice Tea pêche,
-   Ice Tea pétillant, Spritz.
+   Ice Tea pétillant, Spritz. Eaux en deux tailles : « Eau plate » = le 1/4
+   (2,80 ; taille par défaut), « Eau plate 1/2 » le demi (4,90) ; idem pétillante.
 
    Une ligne par article :  [numéro, nom, prix, { réglages facultatifs }]
 
@@ -1017,8 +1018,10 @@ SW.CATS = [
     ['', 'Fuze Tea pétillant', 2.50, { id: 'b-fuze-petillant' }],
     ['', 'Fuze Tea Green tea', 2.80, { id: 'b-fuze-green', a: ['fuze tea vert', 'ice tea vert', 'ice tea green'] }],
     ['', 'Fuze Tea Hibiscus', 2.80, { id: 'b-fuze-hibiscus', a: ['ice tea hibiscus'] }],
-    ['', 'Eau plate', 2.80, { id: 'b-eau-plate' }],
-    ['', 'Eau pétillante', 2.80, { id: 'b-eau-petillante', a: ['eau gazeuse'] }],
+    ['', 'Eau plate', 2.80, { id: 'b-eau-plate', a: ['petite eau plate', 'quart eau plate', 'eau plate 1 4'] }],
+    ['', 'Eau plate 1/2', 4.90, { id: 'b-eau-plate-50', a: ['grande eau plate', 'demi eau plate', 'eau plate demi', 'eau plate 50cl'] }],
+    ['', 'Eau pétillante', 2.80, { id: 'b-eau-petillante', a: ['eau gazeuse', 'petite eau petillante', 'quart eau petillante'] }],
+    ['', 'Eau pétillante 1/2', 4.90, { id: 'b-eau-petillante-50', a: ['grande eau petillante', 'demi eau petillante', 'eau petillante demi', 'grande eau gazeuse', 'eau gazeuse demi', 'eau petillante 50cl'] }],
     ['', 'Jus de goyave', 3.90, { id: 'b-jus-goyave' }],
     ['', 'Jus de lychee', 3.90, { id: 'b-jus-lychee' }],
     ['', 'Jus de mangue', 3.90, { id: 'b-jus-mangue' }],
@@ -1078,7 +1081,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     fromage: 'cheese', chesse: 'cheese', chese: 'cheese', philadelphia: 'cheese',
     scampi: 'crevette', scampis: 'crevette', gambas: 'crevette', gamba: 'crevette',
     veggie: 'vegetarien', vege: 'vegetarien', veg: 'vegetarien', vegetarienne: 'vegetarien', vegan: 'vegetarien', vegetal: 'vegetarien',
-    choco: 'chocolat', chou: 'choux', ton: 'thon',
+    choco: 'chocolat', chou: 'choux', ton: 'thon', eaux: 'eau',
     cuite: 'cuit', crue: 'cru', frite: 'frit', mayonnaise: 'mayo',
     litchi: 'lychee', satay: 'sate', dorade: 'daurade', pieuvre: 'poulpe', unagi: 'anguille',
     tigre: 'tiger', pitch: 'peach', bouda: 'buddha', buda: 'buddha', bouddha: 'buddha', budha: 'buddha',
