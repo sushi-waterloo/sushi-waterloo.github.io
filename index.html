@@ -625,13 +625,19 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
 <div id="printArea" aria-hidden="true"></div>
 
 <script>
-var SW = { BUILD: '18/12/2026 14:41' };
+var SW = { BUILD: '18/12/2026 16:51' };
 /* =====================================================================
    LA CARTE
    ---------------------------------------------------------------------
    Produits et prix de sushiworld.be/menu, relevés le 17/12/2026 : on ne garde
    que ce que le site propose. Les numéros viennent de la carte papier (le site
    n'en affiche pas) : les articles ajoutés depuis le site n'en ont pas encore.
+
+   Relevé sur la carte papier du restaurant (photos du 18/12/2026) : les numéros
+   des sushi (37 à 51A, 84) et des maki (64 à 76A), le maki Avocat (72A, absent
+   du site) et le prix du maki Saumon/Avocat (6,50 ; le site affiche 6,00).
+   Ajoutés à la demande du restaurant, absents du site : Ice Tea pêche,
+   Ice Tea pétillant, Spritz.
 
    Une ligne par article :  [numéro, nom, prix, { réglages facultatifs }]
 
@@ -709,37 +715,38 @@ SW.CATS = [
   ] },
 
   { id: 'sus', n: 'Sushi (2 pièces)', t: 'Sushi', say: ['sushi', 'nigiri'], p: 2, items: [
-    ['', 'Saumon', 5.00, { id: 'sushi-saumon' }],
-    ['', 'Saumon/Avocat', 5.50, { id: 'sushi-saumon-avocat' }],
-    ['', 'Saumon/Cheese', 5.50, { id: 'sushi-saumon-cheese' }],
-    ['', 'Tataki saumon', 5.50, { id: 'sushi-tataki-saumon', a: ['saumon tataki'] }],
-    ['', 'Thon', 5.50, { id: 'sushi-thon' }],
-    ['', 'Thon spicy', 5.70, { id: 'sushi-thon-spicy' }],
-    ['', 'Daurade', 5.50, { id: 'sushi-daurade' }],
-    ['', 'Maquereau', 5.00, { id: 'sushi-maquereau' }],
-    ['', 'Crevette', 5.00, { id: 'sushi-crevette' }],
-    ['', 'Poulpe', 5.00, { id: 'sushi-poulpe' }],
-    ['', 'Surimi', 5.00, { id: 'sushi-surimi' }],
-    ['', 'Omelette', 5.00, { id: 'sushi-omelette' }],
-    ['', 'Avocat/Cheese', 5.00, { id: 'sushi-avocat-cheese' }],
-    ['', 'Anguille grillée', 5.50, { id: 'sushi-anguille', a: ['anguille'] }],
-    ['', 'Oeuf de saumon', 7.90, { id: 'sushi-oeuf-saumon', a: ['oeuf saumon', 'ikura'] }]
+    ['37',  'Saumon', 5.00, { id: 'sushi-saumon' }],
+    ['37A', 'Tataki saumon', 5.50, { id: 'sushi-tataki-saumon', a: ['saumon tataki'] }],
+    ['38',  'Thon', 5.50, { id: 'sushi-thon' }],
+    ['38A', 'Thon spicy', 5.70, { id: 'sushi-thon-spicy' }],
+    ['39',  'Crevette', 5.00, { id: 'sushi-crevette' }],
+    ['40',  'Maquereau', 5.00, { id: 'sushi-maquereau' }],
+    ['41',  'Daurade', 5.50, { id: 'sushi-daurade' }],
+    ['41A', 'Avocat/Cheese', 5.00, { id: 'sushi-avocat-cheese' }],
+    ['42',  'Poulpe', 5.00, { id: 'sushi-poulpe' }],
+    ['43',  'Saumon/Avocat', 5.50, { id: 'sushi-saumon-avocat' }],
+    ['49',  'Omelette', 5.00, { id: 'sushi-omelette', a: ['tamago'] }],          // « Tamago » sur la carte papier
+    ['50',  'Surimi', 5.00, { id: 'sushi-surimi' }],
+    ['51',  'Oeuf de saumon', 7.90, { id: 'sushi-oeuf-saumon', a: ['oeuf saumon', 'ikura'] }],
+    ['51A', 'Anguille grillée', 5.50, { id: 'sushi-anguille', a: ['anguille'] }],
+    ['84',  'Saumon/Cheese', 5.50, { id: 'sushi-saumon-cheese' }]
   ] },
 
   { id: 'mak', n: 'Maki (8 pièces)', t: 'Maki', say: ['maki'], p: 8, items: [
-    ['', 'Saumon', 6.00, { id: 'maki-saumon' }],
-    ['', 'Saumon/Avocat', 6.00, { id: 'maki-saumon-avocat' }],
-    ['', 'Saumon/Cheese', 6.50, { id: 'maki-saumon-cheese' }],
-    ['', 'Thon', 6.90, { id: 'maki-thon' }],
-    ['', 'Thon spicy', 6.90, { id: 'maki-thon-spicy' }],
-    ['', 'Crevette', 6.00, { id: 'maki-crevette' }],
-    ['', 'Crevette/Avocat', 6.50, { id: 'maki-crevette-avocat' }],
-    ['', 'Surimi/Avocat', 6.50, { id: 'maki-surimi-avocat' }],
-    ['', 'Concombre', 5.00, { id: 'maki-concombre' }],
-    ['', 'Cheese', 5.50, { id: 'maki-cheese' }],
-    ['', 'Omelette', 5.90, { id: 'maki-omelette' }],
-    ['', 'Radis japonais', 6.00, { id: 'maki-radis', a: ['radis'] }],
-    ['', 'Oeuf de saumon', 7.90, { id: 'maki-oeuf-saumon', a: ['oeuf saumon', 'ikura'] }]
+    ['64',  'Cheese', 5.50, { id: 'maki-cheese' }],
+    ['66',  'Saumon/Cheese', 6.50, { id: 'maki-saumon-cheese' }],
+    ['68',  'Crevette', 6.00, { id: 'maki-crevette' }],
+    ['69',  'Crevette/Avocat', 6.50, { id: 'maki-crevette-avocat' }],
+    ['70',  'Saumon/Avocat', 6.50, { id: 'maki-saumon-avocat' }],
+    ['71',  'Surimi/Avocat', 6.50, { id: 'maki-surimi-avocat' }],
+    ['72',  'Concombre', 5.00, { id: 'maki-concombre' }],
+    ['72A', 'Avocat', 5.00, { id: 'maki-avocat' }],
+    ['73',  'Thon', 6.90, { id: 'maki-thon' }],
+    ['73A', 'Thon spicy', 6.90, { id: 'maki-thon-spicy' }],
+    ['74',  'Oeuf de saumon', 7.90, { id: 'maki-oeuf-saumon', a: ['oeuf saumon', 'ikura'] }],
+    ['75',  'Omelette', 5.90, { id: 'maki-omelette' }],
+    ['76',  'Saumon', 6.00, { id: 'maki-saumon' }],
+    ['76A', 'Radis japonais', 6.00, { id: 'maki-radis', a: ['radis'] }]
   ] },
 
   { id: 'tem', n: 'Temaki (1 pièce)', t: 'Temaki', say: ['temaki', 'cornet'], p: 1, items: [
@@ -1005,7 +1012,9 @@ SW.CATS = [
     ['', 'Coca Cola Zero', 2.80, { id: 'b-coca-zero', k: ['coca cola zero', 'coca zero', 'cola zero', 'coca cola 0', 'coca 0'] }],
     ['', 'Fanta Orange', 2.80, { id: 'b-fanta', a: ['fanta'] }],
     ['', 'Sprite', 2.80, { id: 'b-sprite' }],
-    ['', 'Fuze Tea pétillant', 2.50, { id: 'b-fuze-petillant', a: ['ice tea petillant'] }],
+    ['', 'Ice Tea pêche', 2.80, { id: 'b-ice-tea-peche', a: ['icetea peche', 'lipton peche', 'the glace peche'] }],
+    ['', 'Ice Tea pétillant', 2.80, { id: 'b-ice-tea-petillant', a: ['icetea petillant', 'ice tea gazeux', 'lipton petillant'] }],
+    ['', 'Fuze Tea pétillant', 2.50, { id: 'b-fuze-petillant' }],
     ['', 'Fuze Tea Green tea', 2.80, { id: 'b-fuze-green', a: ['fuze tea vert', 'ice tea vert', 'ice tea green'] }],
     ['', 'Fuze Tea Hibiscus', 2.80, { id: 'b-fuze-hibiscus', a: ['ice tea hibiscus'] }],
     ['', 'Eau plate', 2.80, { id: 'b-eau-plate' }],
@@ -1021,6 +1030,7 @@ SW.CATS = [
     ['', 'Ramune Plum', 3.90, { id: 'b-ramune-plum', a: ['ramune prune'] }],
     ['', 'Tao jaune', 2.90, { id: 'b-tao-jaune' }],
     ['', 'Tao vert', 2.90, { id: 'b-tao-vert' }],
+    ['', 'Spritz', 9.00, { id: 'b-spritz', a: ['aperol spritz', 'aperol'] }],
     ['', 'Bière Asahi', 4.90, { id: 'b-asahi', a: ['asahi'] }],
     ['', 'Bière Ichiban', 4.90, { id: 'b-ichiban', a: ['ichiban', 'kirin', 'kirin ichiban'] }],
     ['', 'Bière Iki', 4.90, { id: 'b-iki', a: ['iki'] }],
@@ -1044,6 +1054,8 @@ SW.CATS = [
   function set(ids, text) { ids.forEach(function (id) { N[id] = text; }); }
   set(['7', '30', '55A'], 'numéro à vérifier sur la carte papier');
   set(['25'], 'prix non affiché sur le site, ancien prix gardé');
+  set(['maki-saumon-avocat'], 'prix de la carte papier ; le site affiche 6,00');
+  set(['maki-avocat'], 'sur la carte papier, absent du site');
   set(['tulipe-truffe', 'tulipe-foie-gras', 'tulipe-caviar'], 'édition de Noël, jusqu\'au 3 janvier d\'après le site');
   SW.NOTES = N;
 })();
@@ -1269,6 +1281,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     PHRASES.forEach(function (p) { s = s.replace(p.re, p.mark); });
     s = s.replace(/\bpush\s*-?\s*pops?\b/g, ' push pop ');
     s = s.replace(/n\s*[°º]/g, ' numero ');
+    s = s.replace(/(\d)(minutes?|mins?|mn)\b/g, '$1 $2');                 // « 20min »
     s = s.replace(/(\d)\s*[x×*](?=\s|\d|$)/g, '$1 x ');
     s = s.replace(/(^|\s)[x×*]\s*(\d)/g, '$1 x $2');
     s = s.replace(/(^|\s)(\d{1,2})x(?=[a-z]{3})/g, '$1$2 x ');          // « 2xcoca »
@@ -1318,12 +1331,41 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
       if (hasZero && j - i >= 2) { toks.splice(i, j - i, { t: 'NUM', v: parseInt(str, 10), s: '', raw: str, digits: true }); }
     }
 
+    // Délai : « dans 20 minutes », « d'ici un quart d'heure », « dans une heure et demie ».
+    // C'est un délai à ajouter à l'heure qu'il est : ni un numéro de la carte, ni une heure d'horloge.
+    function wordAt(k, re) { return !!toks[k] && toks[k].t === 'WORD' && re.test(toks[k].raw); }
+    for (i = 0; i < toks.length; i++) {
+      var lead = wordAt(i, /^(dans|sous)$/) ? 1 : (wordAt(i, /^d$/) && wordAt(i + 1, /^ici$/)) ? 2 : 0;
+      var k0 = i + lead, n0 = toks[k0], dm = 0, dn = 0;
+      if (!n0) continue;
+      if (lead && n0.t === 'META' && n0.k === 'time' && /^@@t/.test(n0.raw) && /^0[0-5]:/.test(n0.v)) {      // « dans 1h30 »
+        dm = parseInt(n0.v.slice(0, 2), 10) * 60 + parseInt(n0.v.slice(3), 10); dn = 1;
+      } else if (n0.t === 'NUM' && !n0.s) {
+        if (n0.v >= 1 && n0.v <= 240 && wordAt(k0 + 1, /^(minute|minutes|min|mins|mn)$/) && !wordAt(k0 - 1, /^(h|heure|heures)$/)) { dm = n0.v; dn = 2; }
+        else if (lead && n0.v === 1 && wordAt(k0 + 1, /^demi$/) && wordAt(k0 + 2, /^heures?$/)) { dm = 30; dn = 3; }
+        else if (lead && (n0.v === 1 || n0.v === 3) && wordAt(k0 + 1, /^quarts?$/) && wordAt(k0 + 2, /^d$/) && wordAt(k0 + 3, /^heures?$/)) { dm = n0.v * 15; dn = 4; }
+        else if (lead && n0.v >= 1 && n0.v <= 5 && wordAt(k0 + 1, /^(h|heure|heures)$/)) {
+          dm = n0.v * 60; dn = 2;
+          var e1 = toks[k0 + 2], e2 = toks[k0 + 3];
+          if (e1 && e1.t === 'SEP' && e1.raw === 'et' && e2 && /^(demi|demie|quart)$/.test(e2.raw)) { dm += e2.raw === 'quart' ? 15 : 30; dn = 4; }
+          else if (e1 && e1.t === 'NUM' && !e1.s && e1.v < 60) { dm += e1.v; dn = wordAt(k0 + 3, /^(minute|minutes|min|mins|mn)$/) ? 4 : 3; }
+        }
+      }
+      if (dm > 0) toks.splice(i, lead + dn, { t: 'META', k: 'delay', v: dm, raw: 'delai' });
+    }
+    // « pour 40 personnes » : un nombre de convives, pas un numéro de la carte
+    for (i = 0; i < toks.length - 1; i++) {
+      if (toks[i].t === 'NUM' && !toks[i].s && wordAt(i + 1, /^(personne|personnes|pers|couvert|couverts)$/)) {
+        toks.splice(i, 2, { t: 'WORD', raw: toks[i].raw + ' ' + toks[i + 1].raw });
+      }
+    }
+
     // Heure dite en mots : « dix-neuf heures trente », « 19 heures et demie »
     for (i = 0; i < toks.length - 1; i++) {
       var th = toks[i], tw = toks[i + 1];
       if (th.t !== 'NUM' || th.s || th.v > 23 || tw.t !== 'WORD' || !/^(h|heure|heures)$/.test(tw.raw)) continue;
       var mins = 0, used = 2, tn = toks[i + 2];
-      if (tn && tn.t === 'NUM' && !tn.s && tn.v < 60) { mins = tn.v; used = 3; }
+      if (tn && tn.t === 'NUM' && !tn.s && tn.v < 60) { mins = tn.v; used = wordAt(i + 3, /^(minute|minutes|min|mins|mn)$/) ? 4 : 3; }
       else if (tn && tn.t === 'SEP' && tn.raw === 'et' && toks[i + 3] && /^(demi|demie|quart)$/.test(toks[i + 3].raw)) { mins = toks[i + 3].raw === 'quart' ? 15 : 30; used = 4; }
       toks.splice(i, used, { t: 'META', k: 'time', v: two(th.v) + ':' + two(mins), raw: 'heure' });
     }
@@ -1736,6 +1778,11 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
         flush(); pendQty = t.v; pendFois = false; if (segItemFirst === null) segItemFirst = false; continue;
       }
       if (pendQty == null && nx && nx.t === 'MARK' && nx2 && (nx2.t === 'NUM' || nx2.t === 'WORD') && t.v >= 1 && t.v <= 10) {
+        flush(); pendQty = t.v; pendFois = false; if (segItemFirst === null) segItemFirst = false; continue;
+      }
+      // « un 44 », « deux 99 » : ce numéro n'est pas sur la carte. Le nombre dit juste avant est une quantité,
+      // pas le numéro 1 ou 2 : on signale le numéro inconnu sans ajouter un article que personne n'a demandé.
+      if (pendQty == null && nx && nx.t === 'NUM' && !nx.s && !isCode(nx) && !t.digits && t.v >= 1 && t.v <= 10) {
         flush(); pendQty = t.v; pendFois = false; if (segItemFirst === null) segItemFirst = false; continue;
       }
       // quantité devant un nom : « deux california saumon »
@@ -2251,6 +2298,8 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
   function dayLabel(ts) { var d = dayDate(ts); return ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1); }
   function hhmm(ts) { var d = new Date(ts); return (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes(); }
   function plural(n, one, many) { return n + ' ' + (n > 1 ? many : one); }
+  // L'heure qu'il sera dans tant de minutes, arrondie aux cinq minutes suivantes
+  function clockIn(minutes) { var d = new Date(Date.now() + minutes * 60000); d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5, 0, 0); return hhmm(d.getTime()); }
 
   /* ---------- journal : tous les tickets envoyés depuis cet appareil ---------- */
   // Ticket du jour : { key, n, ts, total, cnt, mode, order, rows, fmt [, del] } ; del = { by, why, ts } s'il a été supprimé.
@@ -2384,6 +2433,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     if (meta.mode) { order.mode = meta.mode; noted.push({ emporter: 'à emporter', livraison: 'livraison', surplace: 'sur place' }[meta.mode]); }
     if (meta.table) { order.table = meta.table; if (!meta.mode) order.mode = 'surplace'; noted.push('table ' + meta.table); }
     if (meta.time) { order.time = meta.time; noted.push(meta.time); }
+    else if (meta.delay) { order.time = clockIn(meta.delay); noted.push('dans ' + meta.delay + ' min, soit ' + order.time); }      // « dans 20 minutes »
     if (meta.name) { order.name = meta.name; noted.push(meta.name); }
     if (meta.phone) { order.phone = meta.phone.replace(/^(\d{4})(\d{2})(\d{2})(\d{2})$/, '$1 $2 $3 $4').replace(/^(\d{2})(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4'); noted.push(order.phone); }
     if (noted.length) { saveDraft(); renderInfos(); renderTotals(); }
@@ -2696,9 +2746,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
   });
   document.querySelector('.quick').addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-plus]'); if (!b) return;
-    var d = new Date(Date.now() + parseInt(b.getAttribute('data-plus'), 10) * 60000);
-    d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5, 0, 0);
-    order.time = hhmm(d.getTime()); $('fTime').value = order.time; saveDraft();
+    order.time = clockIn(parseInt(b.getAttribute('data-plus'), 10)); $('fTime').value = order.time; saveDraft();
   });
 
   /* ---------- feuilles ---------- */
