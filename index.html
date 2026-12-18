@@ -271,8 +271,26 @@ details.cat[open] summary .n { color: #fff; }
 .hist .top { display: flex; gap: 10px; align-items: baseline; }
 .hist .top .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hist .sub { font-size: 14px; color: var(--encre-2); margin: 2px 0 10px; }
-.hist .row { display: flex; gap: 8px; }
-.hist .row .mini { flex: 1; min-height: 42px; color: var(--encre); border-color: var(--trait); }
+.hist .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.hist .row .mini { flex: 1 1 auto; min-height: 42px; padding: 0 10px; color: var(--encre); border-color: var(--trait); }
+.hist .row .mini[data-armed="1"] { flex-basis: 100%; }
+.hist .top + .row { margin-top: 10px; }
+.hist .row .mini.danger { color: var(--rose-encre); }
+/* un ticket supprimé reste dans la liste : en creux, numéro et montant barrés, avec qui et pourquoi */
+.hist li.gone { background: none; border: 1.5px dashed var(--trait); padding: 10px 14px 11px; }
+.hist li.gone .who, .hist li.gone .price { color: var(--encre-3); }
+.hist li.gone .who b, .hist li.gone .price { text-decoration: line-through; }
+.hist li.gone .sub { margin-bottom: 6px; }
+.hist .why { margin: 0; font-size: 14.5px; font-weight: 600; color: var(--rose-encre); }
+/* total de la journée, en tête des commandes du jour */
+.daysum { background: var(--blanc); border-radius: 22px; padding: 14px 18px 15px; }
+.daysum p { margin: 0; }
+.daysum .lab, .daysum .sub { font-size: 14.5px; color: var(--encre-2); }
+.daysum .lab { font-weight: 600; }
+.daysum .big { font-size: 34px; line-height: 1.2; font-weight: 750; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.btn-danger { background: var(--rose); color: #fff; }
+.btn-danger:active { background: var(--rose-encre); }
+#shDel .panel { box-shadow: 0 -10px 30px rgba(10, 10, 10, .28); }
 .check { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 16.5px; }
 .check input { width: 24px; height: 24px; accent-color: var(--rose); flex: none; }
 details.help { background: var(--blanc); border-radius: 22px; padding: 4px 18px; }
@@ -302,9 +320,9 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
     </button>
   </div>
-  <nav class="bar-nav" aria-label="Carte et dernières commandes">
+  <nav class="bar-nav" aria-label="Carte et commandes du jour">
     <button class="text-btn" id="btnMenu" type="button">Carte</button>
-    <button class="text-btn" id="btnHist" type="button">Dernières commandes</button>
+    <button class="text-btn" id="btnHist" type="button">Commandes du jour</button>
   </nav>
 </header>
 
@@ -468,11 +486,42 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
   </div>
 </div>
 
-<!-- Tickets déjà imprimés -->
+<!-- Commandes du jour : tous les tickets envoyés, total, ticket Z -->
 <div class="sheet" id="shHist" hidden>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="hHist">
-    <header><h2 id="hHist">Dernières commandes</h2><button class="icon-btn" data-close aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
-    <div class="body"><ul class="hist" id="histList"></ul><p class="hint" id="histEmpty" hidden>Aucune commande imprimée depuis cet appareil. Les 10 dernières restent ici, pour être réimprimées ou reprises.</p></div>
+    <header><h2 id="hHist">Commandes du jour</h2><button class="icon-btn" data-close aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="body">
+      <p class="msg warn" id="histWarn" hidden></p>
+      <div class="daysum" id="daySum"></div>
+      <ul class="hist" id="histList"></ul>
+      <p class="hint" id="histEmpty" hidden>Aucune commande envoyée aujourd'hui depuis cet appareil. Toutes celles de la journée restent ici, pour être réimprimées, corrigées ou supprimées.</p>
+      <h3 class="sec" id="pastHead" hidden>Jours précédents</h3>
+      <ul class="hist" id="pastList"></ul>
+    </div>
+    <div class="foot"><button class="btn btn-main" id="btnZ" type="button">Ticket Z du jour</button></div>
+  </div>
+</div>
+
+<!-- Supprimer un ticket : qui, et pourquoi (posé sur les commandes du jour) -->
+<div class="sheet" id="shDel" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="hDel">
+    <header><h2 id="hDel">Supprimer le ticket</h2><button class="icon-btn" data-back aria-label="Revenir aux commandes du jour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="body">
+      <p class="msg" id="delWhat"></p>
+      <label class="field">Ton prénom <input id="delBy" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="30" enterkeyhint="next"></label>
+      <label class="field">Pourquoi ce ticket est supprimé <input id="delWhy" autocomplete="off" maxlength="80" enterkeyhint="done"></label>
+      <div class="chips" id="delReasons" aria-label="Raisons courantes">
+        <button type="button" class="chip" data-why="Erreur de commande">Erreur de commande</button>
+        <button type="button" class="chip" data-why="Annulé par le client">Annulé par le client</button>
+        <button type="button" class="chip" data-why="Ticket en double">Ticket en double</button>
+        <button type="button" class="chip" data-why="Essai">Essai</button>
+      </div>
+      <p class="hint">Le ticket reste dans les commandes du jour, barré, avec ton prénom et la raison. Il ne compte plus dans le total, et il figure sur le ticket Z.</p>
+    </div>
+    <div class="foot">
+      <p class="msg warn" id="delMsg" hidden></p>
+      <button class="btn btn-danger" id="btnDelGo" type="button">Supprimer le ticket</button>
+    </div>
   </div>
 </div>
 
@@ -527,11 +576,14 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
         <p>Pendant un appel pris sur ce téléphone, le micro est occupé : tape les numéros (ex. « 2x85a 301 ») ou dicte juste après avoir raccroché.</p>
       </details>
       <details class="help">
-        <summary>Après l'impression : réimprimer ou corriger</summary>
+        <summary>Commandes du jour : réimprimer, corriger, supprimer, ticket Z</summary>
         <ol>
           <li>Dès que le ticket est envoyé, la commande quitte l'écran : la suivante peut commencer.</li>
-          <li>Les 10 dernières commandes restent dans « Dernières commandes », en haut de l'écran.</li>
-          <li>« Réimprimer » ressort le même ticket. « Reprendre pour corriger » le remet à l'écran avec son numéro.</li>
+          <li>Toutes les commandes de la journée restent dans « Commandes du jour », en haut de l'écran. La journée va de 5 h du matin à 5 h le lendemain.</li>
+          <li>« Réimprimer » ressort le même ticket. « Corriger » le remet à l'écran avec son numéro.</li>
+          <li>« Supprimer » demande le prénom et la raison. Le ticket reste dans la liste, barré, et ne compte plus dans le total.</li>
+          <li>« Ticket Z du jour » imprime le total de la journée, par type de commande, et les tickets supprimés. Les 31 jours précédents gardent leur total, pour ressortir leur ticket Z.</li>
+          <li>Tout est gardé sur cet appareil : un autre téléphone a ses propres commandes et son propre ticket Z.</li>
         </ol>
       </details>
       <details class="help">
@@ -563,7 +615,7 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
 <div id="printArea" aria-hidden="true"></div>
 
 <script>
-var SW = { BUILD: '18/12/2026 13:20' };
+var SW = { BUILD: '18/12/2026 13:52' };
 /* =====================================================================
    LA CARTE
    ---------------------------------------------------------------------
@@ -1856,9 +1908,9 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     return DAYS[d.getDay()] + ' ' + two(d.getDate()) + '/' + two(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + two(d.getHours()) + ':' + two(d.getMinutes());
   }
 
-  /* Construit les lignes du ticket. Chaque ligne : { text, align, dw, dh, em } déjà coupée à la bonne largeur,
-     ou { hr: true }. cols = caractères par ligne en taille normale. Le trait de séparation porte en plus rule: true. */
-  function buildTicket(order, st) {
+  /* Fabrique des lignes d'un ticket. Chaque ligne : { text, align, dw, dh, em } déjà coupée à la bonne largeur,
+     ou { hr: true }. cols = caractères par ligne en taille normale. */
+  function maker(st) {
     var cols = st.cols || 48, keep = !!st.accents, rows = [];
     function c(s) { return clean(s, keep); }
     // pre = retrait de la première ligne ; indent = retrait des lignes suivantes (par défaut le même)
@@ -1880,6 +1932,12 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
       });
     }
     function hr() { rows.push({ hr: true }); }
+    return { rows: rows, cols: cols, keep: keep, text: text, pair: pair, hr: hr };
+  }
+
+  /* Ticket d'une commande. Le trait de séparation porte en plus rule: true. */
+  function buildTicket(order, st) {
+    var m = maker(st), cols = m.cols, keep = m.keep, rows = m.rows, text = m.text, pair = m.pair, hr = m.hr;
 
     if (st.shop) text(st.shop.toUpperCase(), { align: 'center', dw: true, dh: true, em: true });
     text(order.test ? 'TEST D\'IMPRESSION' : 'COMMANDE', { align: 'center', em: true });
@@ -1932,6 +1990,63 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     }
     if (st.footer) text(st.footer, { align: 'center' });
     return rows;
+  }
+
+  /* ---------- ticket Z : le récapitulatif d'une journée ---------- */
+
+  // tickets : [{ n, ts, total, mode, del }] ; del = { by, why, ts } pour un ticket supprimé (il reste listé, mais hors total).
+  // Les montants sont additionnés en centimes : pas d'écart d'arrondi sur une journée entière.
+  function daySummary(tickets) {
+    var s = { count: 0, total: 0, modes: {}, gone: [], first: null, last: null }, cents = 0;
+    (tickets || []).forEach(function (t) {
+      if (s.first == null || t.n < s.first) s.first = t.n;
+      if (s.last == null || t.n > s.last) s.last = t.n;
+      if (t.del) { s.gone.push(t); return; }
+      var c = Math.round((+t.total || 0) * 100), m = s.modes[t.mode] || (s.modes[t.mode] = { count: 0, cents: 0, total: 0 });
+      s.count++; cents += c; m.count++; m.cents += c; m.total = m.cents / 100;
+    });
+    s.total = cents / 100;
+    s.gone.sort(function (a, b) { return a.n - b.n; });
+    return s;
+  }
+
+  var MODES_Z = [['emporter', 'A emporter'], ['livraison', 'Livraison'], ['surplace', 'Sur place']];
+  function clock(ts) { var d = new Date(ts); return two(d.getHours()) + ':' + two(d.getMinutes()); }
+  function dayStamp(ts) { var d = new Date(ts); return DAYS[d.getDay()] + ' ' + two(d.getDate()) + '/' + two(d.getMonth() + 1) + '/' + d.getFullYear(); }
+  function plural(n, one, many) { return n + ' ' + (n > 1 ? many : one); }
+
+  // z = { day: un instant du jour concerné, printedAt, tickets }
+  function buildZ(z, st) {
+    var m = maker(st), cols = m.cols, text = m.text, pair = m.pair, hr = m.hr, s = daySummary(z.tickets);
+    if (st.shop) text(st.shop.toUpperCase(), { align: 'center', dw: true, dh: true, em: true });
+    text('TICKET Z', { align: 'center', dw: true, dh: true, em: true });
+    text('Journée du ' + dayStamp(z.day), { align: 'center', em: true });
+    text('Imprimé le ' + stamp(z.printedAt || Date.now()), { align: 'center' });
+    hr();
+    var known = {};
+    MODES_Z.forEach(function (md) {
+      known[md[0]] = 1;
+      if (s.modes[md[0]]) pair(md[1] + ' : ' + plural(s.modes[md[0]].count, 'ticket', 'tickets'), money(s.modes[md[0]].total));
+    });
+    Object.keys(s.modes).forEach(function (k) { if (!known[k]) pair('Autres : ' + plural(s.modes[k].count, 'ticket', 'tickets'), money(s.modes[k].total)); });
+    if (!s.count) text('Aucun ticket.');
+    hr();
+    var sum = money(s.total) + ' EUR';
+    // en double largeur tant que le total y tient (papier étroit et grosse journée : double hauteur seulement)
+    pair('TOTAL', sum, { dw: 6 + sum.length <= Math.floor(cols / 2), dh: true, em: true });
+    if (s.count) text(plural(s.count, 'ticket', 'tickets') + (s.first != null ? ', du no ' + s.first + ' au no ' + s.last : ''));
+    if (s.gone.length) {
+      hr();
+      text(plural(s.gone.length, 'ticket supprimé', 'tickets supprimés') + ', hors total', { em: true });
+      s.gone.forEach(function (t) {
+        pair('No ' + t.n + ' de ' + clock(t.ts), money(t.total));
+        text('Supprimé à ' + clock(t.del.ts) + ' par ' + t.del.by, { pre: '  ', indent: '    ' });
+        text('Raison : ' + t.del.why, { pre: '  ', indent: '    ' });
+      });
+    }
+    hr();
+    text('Document interne, sans valeur fiscale', { align: 'center' });
+    return m.rows;
   }
 
   /* ---------- sorties ---------- */
@@ -1996,7 +2111,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
   };
 
   SW.money = money; SW.unitPrice = unitPrice; SW.missing = missing; SW.lineLabel = lineLabel; SW.totals = totals; SW.course = course;
-  SW.buildTicket = buildTicket; SW.ticketText = ticketText; SW.ticketXml = ticketXml; SW.ticketHtml = ticketHtml;
+  SW.buildTicket = buildTicket; SW.buildZ = buildZ; SW.daySummary = daySummary; SW.ticketText = ticketText; SW.ticketXml = ticketXml; SW.ticketHtml = ticketHtml;
   SW.tmpaUrl = tmpaUrl; SW.eposRequest = eposRequest; SW.EPOS_ERRORS = EPOS_ERRORS; SW.escHtml = escHtml; SW.cleanText = clean;
 })(SW);
 
@@ -2103,8 +2218,11 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
   var DEFAULTS = { shop: 'Sushi World', footer: '', printMode: 'app', ip: '', cols: 48, copies: 1, big: true, accents: false, lang: 'fr-BE', autoReturn: true,
     tables: 12, menuSort: 'carte' };
   var st = Object.assign({}, DEFAULTS, store.get('cmd.settings', {}));
-  var HIST_MAX = 10;             // commandes gardées pour être réimprimées
-  var hist = (store.get('cmd.hist', []) || []).slice(0, HIST_MAX);
+  var DAY_START = 5;             // la journée va de 5 h à 5 h : un ticket envoyé à minuit et demi compte pour la veille
+  var KEEP_DAYS = 31;            // jours passés gardés en résumé, pour ressortir leur ticket Z
+  var JKEY = 'cmd.jour';         // le journal ; l'ancienne clé « cmd.hist » (les 10 derniers tickets) est reprise puis vidée
+  var jour = [];                 // tous les tickets envoyés depuis cet appareil, du plus récent au plus ancien
+  var jourLost = false;          // vrai quand le téléphone refuse d'enregistrer le journal (mémoire pleine, navigation privée)
   var order = store.get('cmd.draft', null) || newOrder();
   var uidSeq = Date.now();
   var lastBatch = null;          // ce que le dernier ajout a changé, pour « Annuler »
@@ -2116,8 +2234,89 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
   function saveSettings() { store.set('cmd.settings', st); }
   function euro(n) { return SW.money(n) + '\u00a0€'; }
   function num(v) { var n = parseFloat(String(v).replace(',', '.').replace(/[^0-9.]/g, '')); return isFinite(n) ? n : 0; }
-  function dayKey(ts) { var d = new Date(ts); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function dayDate(ts) { return new Date(ts - DAY_START * 3600000); }      // la date du jour de travail auquel appartient cet instant
+  function dayKey(ts) { var d = dayDate(ts); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function dayLabel(ts) { var d = dayDate(ts); return ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1); }
   function hhmm(ts) { var d = new Date(ts); return (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes(); }
+  function plural(n, one, many) { return n + ' ' + (n > 1 ? many : one); }
+
+  /* ---------- journal : tous les tickets envoyés depuis cet appareil ---------- */
+  // Ticket du jour : { key, n, ts, total, cnt, mode, order, rows, fmt [, del] } ; del = { by, why, ts } s'il a été supprimé.
+  // Les jours passés sont allégés à { key, n, ts, total, cnt, mode [, del] } : de quoi refaire leur ticket Z,
+  // sans le détail ni le nom, le téléphone ou l'adresse des clients.
+
+  function histKey(o) { return dayKey(o.printedAt) + '#' + o.n; }
+  function histIndex(key) { for (var i = 0; i < jour.length; i++) if (jour[i].key === key) return i; return -1; }
+  function histByKey(key) { var i = histIndex(key); return i < 0 ? null : jour[i]; }
+  function readRaw(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function writeRaw(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+
+  // Remet un ticket lu en mémoire dans la forme attendue ; null s'il n'en a pas l'allure (mémoire abîmée, très ancienne version).
+  function cleanEntry(h) {
+    if (!h || typeof h !== 'object') return null;
+    var n = parseInt(h.n, 10), ts = +h.ts;
+    if (!(n > 0) || !(ts > 0)) return null;
+    var o = h.order && typeof h.order === 'object' && Array.isArray(h.order.lines) ? h.order : null;
+    var e = { key: dayKey(ts) + '#' + n, n: n, ts: ts, total: +h.total || 0, cnt: h.cnt, mode: h.mode };
+    if (o) {
+      e.order = o;
+      if (Array.isArray(h.rows)) { e.rows = h.rows; e.fmt = h.fmt; }
+      if (e.mode == null) e.mode = o.mode;
+      if (e.cnt == null) { try { e.cnt = SW.totals(o).count; } catch (x) { e.cnt = 0; } }
+    }
+    e.cnt = +e.cnt || 0; e.mode = String(e.mode || 'emporter');
+    if (h.del && typeof h.del === 'object') e.del = { by: String(h.del.by || '?').slice(0, 30), why: String(h.del.why || '?').slice(0, 80), ts: +h.del.ts || ts };
+    return e;
+  }
+  // Fait entrer dans le journal ce qu'une autre fenêtre ou une ancienne version a enregistré ; renvoie le nombre de changements.
+  function absorb(list) {
+    var changed = 0;
+    (Array.isArray(list) ? list : []).forEach(function (h) {
+      h = cleanEntry(h); if (!h) return;
+      var i = histIndex(h.key);
+      if (i < 0) { jour.push(h); changed++; return; }
+      if (jour[i].del) return;                                              // une suppression ne se défait pas
+      if (h.del || h.ts > jour[i].ts) { jour[i] = h; changed++; }           // sinon la version la plus récente du ticket (corrigé depuis)
+    });
+    if (changed) jour.sort(function (a, b) { return b.ts - a.ts || b.n - a.n; });
+    return changed;
+  }
+  function slim(h) { var s = { key: h.key, n: h.n, ts: h.ts, total: h.total, cnt: h.cnt, mode: h.mode }; if (h.del) s.del = h.del; return s; }
+  function noRows(h) { if (!h.rows) return h; var c = Object.assign({}, h); delete c.rows; delete c.fmt; return c; }
+  // Les jours passés sont allégés, les plus anciens oubliés ; renvoie vrai si quelque chose a changé.
+  function tidy() {
+    var now = Date.now(), today = dayKey(now), limit = now - (KEEP_DAYS + 1) * 86400000, changed = false, out = [];
+    jour.forEach(function (h) {
+      if (h.ts < limit) { changed = true; return; }
+      if (h.order && dayKey(h.ts) !== today) { h = slim(h); changed = true; }
+      out.push(h);
+    });
+    jour = out;
+    return changed;
+  }
+  function saveJournal() {
+    tidy();
+    // si la mémoire du téléphone est pleine : on lâche d'abord la copie des tickets déjà anciens (ils se refont depuis la commande),
+    // puis toutes les copies et les jours de plus d'une semaine ; le journal en mémoire ne change que si l'enregistrement réussit
+    var week = Date.now() - 8 * 86400000, ok = false, tries = [
+      function () { return jour; },
+      function () { return jour.map(function (h, i) { return i < 20 ? h : noRows(h); }); },
+      function () { return jour.filter(function (h) { return h.ts >= week; }).map(noRows); }
+    ];
+    for (var i = 0; i < tries.length && !ok; i++) { var cand = tries[i](); ok = writeRaw(JKEY, cand); if (ok) jour = cand; }
+    mem[JKEY] = jour;
+    jourLost = !ok;
+    return ok;
+  }
+  // Relit la mémoire du téléphone (autre fenêtre ouverte, tickets d'une ancienne version) et range le journal.
+  function syncJournal() {
+    var mine = readRaw(JKEY), old = readRaw('cmd.hist'), legacy = Array.isArray(old) && old.length > 0;
+    absorb(mine);
+    var took = legacy ? absorb(old) : 0;
+    if (tidy() || took || jourLost) saveJournal();
+    // l'ancienne liste est vidée une fois son contenu à l'abri dans le journal
+    if (legacy && !jourLost) { try { localStorage.removeItem('cmd.hist'); } catch (e) { /* sans importance */ } }
+  }
 
   /* ---------- lignes ---------- */
 
@@ -2493,14 +2692,17 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
   function openSheet(id) { $(id).hidden = false; var f = $(id).querySelector('[data-close]'); if (f) f.focus(); }
   function closeSheets() { Array.prototype.forEach.call(document.querySelectorAll('.sheet'), function (s) { s.hidden = true; }); menuEdit = false; form = null; }
   function closeItemForm() { $('shItem').hidden = true; form = null; }
+  function closeDel() { $('shDel').hidden = true; delKey = null; }
   document.addEventListener('click', function (ev) {
-    // le formulaire d'un article est posé sur la carte : le fermer ramène à la carte
-    if (ev.target.closest('[data-back]') || ev.target.id === 'shItem') { closeItemForm(); return; }
+    // une feuille posée sur une autre (article sur la carte, suppression sur les commandes du jour) : la fermer ramène à celle du dessous
+    var back = ev.target.closest('[data-back]'), top = back ? back.closest('.sheet') : ev.target;
+    if (top && top.id === 'shDel') { closeDel(); return; }
+    if (back || ev.target.id === 'shItem') { closeItemForm(); return; }
     if (ev.target.closest('[data-close]') || (ev.target.classList && ev.target.classList.contains('sheet'))) closeSheets();
   });
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Escape') return;
-    if (!$('shItem').hidden) closeItemForm(); else closeSheets();
+    if (!$('shDel').hidden) closeDel(); else if (!$('shItem').hidden) closeItemForm(); else closeSheets();
   });
 
   // « Tout effacer » demande une seconde pression
@@ -2778,20 +2980,38 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
 
   function nextNumber() {
     var c = store.get('cmd.counter', { day: '', n: 0 }), today = dayKey(Date.now());
-    if (c.day !== today) c = { day: today, n: 0 };
+    if (!c || c.day !== today) c = { day: today, n: 0 };
+    // jamais deux fois le même numéro dans la journée, même si le compteur a été perdu
+    jour.forEach(function (h) { if (h.n > c.n && dayKey(h.ts) === today) c.n = h.n; });
     c.n++; store.set('cmd.counter', c);
     return c.n;
   }
+  // Un ticket repris pour être corrigé garde son numéro s'il est de la journée et toujours au journal ;
+  // sinon (ticket d'un autre jour, ticket supprimé entre-temps) c'est une nouvelle commande, avec un nouveau numéro.
+  function keepsNumber(o) {
+    if (!o.n || !o.printedAt) return false;
+    var h = histByKey(histKey(o));
+    return !!h && !h.del && dayKey(h.ts) === dayKey(Date.now());
+  }
   // mise en page du ticket : un ticket gardé n'est réutilisé tel quel que si elle n'a pas changé
   function fmtKey() { return [st.cols, st.accents ? 1 : 0, st.big ? 1 : 0, st.shop, st.footer].join('|'); }
-  function histKey(o) { return dayKey(o.printedAt) + '#' + o.n; }
-  function histByKey(key) { for (var i = 0; i < hist.length; i++) if (hist[i].key === key) return hist[i]; return null; }
   function remember(o) {
-    var key = histKey(o), snap = JSON.parse(JSON.stringify(o));
-    hist = hist.filter(function (h) { return h.key !== key; });
-    hist.unshift({ key: key, n: o.n, ts: o.printedAt, total: SW.totals(o).total, order: snap, rows: SW.buildTicket(snap, st), fmt: fmtKey() });
-    hist = hist.slice(0, HIST_MAX);
-    store.set('cmd.hist', hist);
+    var key = histKey(o), snap = JSON.parse(JSON.stringify(o)), t = SW.totals(o);
+    jour = jour.filter(function (h) { return h.key !== key; });
+    jour.unshift({ key: key, n: o.n, ts: o.printedAt, total: t.total, cnt: t.count, mode: o.mode, order: snap, rows: SW.buildTicket(snap, st), fmt: fmtKey() });
+    saveJournal();
+  }
+  // Supprimer un ticket : il reste au journal, avec qui l'a supprimé et pourquoi, et ne compte plus dans le total du jour.
+  function removeTicket(key, by, why) {
+    syncJournal();
+    var h = histByKey(key);
+    if (!h || h.del || !h.order) return false;
+    h.del = { by: by, why: why, ts: Date.now() };
+    saveJournal();
+    // ce ticket était revenu à l'écran pour être corrigé : ce qui est à l'écran devient une nouvelle commande
+    if (order.n && order.printedAt && histKey(order) === key) { order.n = null; order.printedAt = null; saveDraft(); render(); }
+    if (doneKey === key) hideDone();
+    return true;
   }
 
   // Bandeau « ticket envoyé » : la commande partie à l'imprimante a quitté l'écran, elle reste rattrapable d'ici.
@@ -2830,7 +3050,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
 
   // Envoie une commande à l'imprimante selon le réglage. done(ok, messageHtml)
   function sendTicket(o, done) {
-    var rows = o.rows || SW.buildTicket(o, st), xml = SW.ticketXml(rows, st);
+    var rows = o.rows || SW.buildTicket(o, st), xml = SW.ticketXml(rows, o.z ? Object.assign({}, st, { copies: 1 }) : st);
     if (st.printMode === 'net') {
       if (!st.ip) { done(false, 'Indique l\'adresse IP de l\'imprimante dans les réglages.'); return; }
       var rq = SW.eposRequest(st.ip, xml), ctl = window.AbortController ? new AbortController() : null;
@@ -2862,16 +3082,17 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     }
     // par l'appli Epson : la page lui passe le ticket par un lien
     var back = '';
-    if (st.autoReturn && hosted && !standalone && !o.test) back = location.origin + location.pathname + '?imprime=' + o.n;
+    if (st.autoReturn && hosted && !standalone && !o.test) back = location.origin + location.pathname + '?imprime=' + (o.z ? 'z' : o.n);
     done(null, 'Ticket passé à l\'appli Epson. ' + APP_LINKS);          // d'abord ranger la commande : la page peut être mise en veille dès le passage à l'appli
     try { window.location.href = SW.tmpaUrl(xml, back); } catch (e) { /* lien refusé (aperçu, navigateur d'ordinateur) */ }
   }
 
   $('btnSend').addEventListener('click', function () {
     var o = sending, btn = this; if (!o) return;
-    var current = o === order, again = !!o.rows;         // o.rows : copie d'un ticket déjà imprimé, qui repart à l'identique
+    var current = o === order, again = !!o.rows;         // o.rows : copie d'un ticket déjà imprimé (ou ticket Z), qui part tel quel
     if (!again) {
-      if (!o.n) o.n = nextNumber();
+      syncJournal();
+      if (!keepsNumber(o)) o.n = nextNumber();
       o.printedAt = Date.now();
       if (current) saveDraft();
       remember(o);
@@ -2881,17 +3102,19 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     sendTicket(o, function (ok, html) {
       btn.disabled = false;
       if (ok === false) { printMsg(html, 'warn'); if (current) render(); return; }     // refus ou imprimante injoignable : tout reste en place pour réessayer
-      // envoyé : la commande quitte l'écran, prête pour la suivante ; le ticket reste dans « Dernières commandes »
-      var h = histByKey(histKey(o));
+      // envoyé : la commande quitte l'écran, prête pour la suivante ; le ticket reste dans « Commandes du jour »
+      var h = o.z ? null : histByKey(histKey(o));
       if (current) { order = newOrder(); lastBatch = null; saveDraft(); render(); renderInfos(); }
       sending = null; closeSheets(); window.scrollTo(0, 0);
-      showDone(h, 'Ticket n° ' + o.n + (again ? (ok ? ' réimprimé.' : ' renvoyé à l\'imprimante.') : (ok ? ' imprimé.' : ' envoyé à l\'imprimante.')));
+      if (o.z) showDone(null, 'Ticket Z ' + (ok ? 'imprimé.' : 'envoyé à l\'imprimante.'));
+      else showDone(h, 'Ticket n° ' + o.n + (again ? (ok ? ' réimprimé.' : ' renvoyé à l\'imprimante.') : (ok ? ' imprimé.' : ' envoyé à l\'imprimante.')));
     });
   });
 
-  /* ---------- dernières commandes : réimprimer, ou reprendre pour corriger ---------- */
+  /* ---------- commandes du jour : réimprimer, corriger, supprimer, ticket Z ---------- */
 
   function reprint(h) {
+    if (!h.order || h.del) return;
     sending = JSON.parse(JSON.stringify(h.order));
     // même prix et mêmes lignes qu'au moment de l'impression, même si la carte a changé depuis
     if (h.rows && h.fmt === fmtKey()) sending.rows = h.rows;
@@ -2904,32 +3127,99 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
   }
   // Remet un ticket à l'écran pour le corriger ; il garde son numéro. Une commande en cours n'est remplacée qu'à la seconde pression.
   function takeBack(h, btn) {
+    if (!h.order || h.del) return;
     if (order.lines.length && btn.getAttribute('data-armed') !== '1') { btn.setAttribute('data-armed', '1'); btn.textContent = 'Remplacer la commande en cours ?'; return; }
     btn.removeAttribute('data-armed');
     order = JSON.parse(JSON.stringify(h.order));
     order.lines.forEach(function (l) { l.uid = uid(); });
     lastBatch = null; $('heard').hidden = true; saveDraft(); render(); renderInfos(); closeSheets(); window.scrollTo(0, 0);
   }
-  $('btnHist').addEventListener('click', function () {
-    var today = dayKey(Date.now());
-    hist = (store.get('cmd.hist', hist) || []).slice(0, HIST_MAX);
-    $('histEmpty').hidden = hist.length > 0;
-    $('histList').innerHTML = hist.map(function (h, i) {
-      var o = h.order, d = new Date(h.ts), when = (dayKey(h.ts) === today ? '' : d.getDate() + '/' + (d.getMonth() + 1) + ' ') + hhmm(h.ts);
-      var what = o.lines.filter(function (l) { return !SW.missing(l); }).map(function (l) {
-        var it = l.type === 'item' ? SW.item(l.id) : null; return l.qty + '× ' + (it ? (it.code || it.name) : l.name);
-      }).join(', ');
-      var who = (o.mode === 'surplace' && o.table ? ' table ' + o.table : '') + (o.name ? ' ' + esc(o.name) : '');
-      return '<li><div class="top"><span class="who"><b>n° ' + h.n + '</b>' + who + '</span><span>' + when + '</span><span class="price">' + euro(h.total) + '</span></div>' +
-        '<p class="sub">' + esc(what) + '</p><div class="row"><button type="button" class="mini" data-re="' + i + '">Réimprimer</button>' +
-        '<button type="button" class="mini" data-load="' + i + '">Reprendre pour corriger</button></div></li>';
+
+  function whatOf(o) {
+    return o.lines.filter(function (l) { return !SW.missing(l); }).map(function (l) {
+      var it = l.type === 'item' ? SW.item(l.id) : null; return l.qty + '× ' + (it ? (it.code || it.label) : l.name);      // le numéro, sinon le nom entier (« Maki Thon »)
+    }).join(', ');
+  }
+  function entryHtml(h) {
+    var o = h.order, who = o ? (o.mode === 'surplace' && o.table ? ' table ' + o.table : '') + (o.name ? ' ' + esc(o.name) : '') : '';
+    var head = '<div class="top"><span class="who"><b>n° ' + h.n + '</b>' + who + '</span><span>' + hhmm(h.ts) + '</span><span class="price">' + euro(h.total) + '</span></div>' +
+      (o ? '<p class="sub">' + esc(whatOf(o)) + '</p>' : '');
+    if (h.del) return '<li class="gone">' + head + '<p class="why">Supprimé à ' + hhmm(h.del.ts) + ' par ' + esc(h.del.by) + ' : ' + esc(h.del.why) + '</p></li>';
+    if (!o) return '<li>' + head + '</li>';
+    return '<li>' + head + '<div class="row"><button type="button" class="mini" data-re="' + esc(h.key) + '">Réimprimer</button>' +
+      '<button type="button" class="mini" data-load="' + esc(h.key) + '">Corriger</button>' +
+      '<button type="button" class="mini danger" data-del="' + esc(h.key) + '">Supprimer</button></div></li>';
+  }
+  // Tickets d'une journée, pour le résumé et le ticket Z
+  function ofDay(day) { return jour.filter(function (h) { return dayKey(h.ts) === day; }); }
+  function renderJournal() {
+    syncJournal();
+    var today = dayKey(Date.now()), mine = [], past = {}, days = [];
+    jour.forEach(function (h) {
+      var k = dayKey(h.ts);
+      if (k === today) { mine.push(h); return; }
+      if (!past[k]) { past[k] = []; days.push(k); }                   // le journal va du plus récent au plus ancien : les jours aussi
+      past[k].push(h);
+    });
+    mine.sort(function (a, b) { return b.n - a.n; });
+    var s = SW.daySummary(mine);
+    $('daySum').innerHTML = '<p class="lab">Aujourd\'hui, ' + dayLabel(Date.now()) + '</p><p class="big">' + euro(s.total) + '</p>' +
+      '<p class="sub">' + plural(s.count, 'ticket', 'tickets') + (s.gone.length ? ' · ' + plural(s.gone.length, 'supprimé', 'supprimés') + ', hors total' : '') + '</p>';
+    $('histList').innerHTML = mine.map(entryHtml).join('');
+    $('histEmpty').hidden = mine.length > 0;
+    $('btnZ').disabled = !mine.length;
+    $('pastHead').hidden = !days.length;
+    $('pastList').innerHTML = days.map(function (k) {
+      var ps = SW.daySummary(past[k]);
+      return '<li><div class="top"><span class="who"><b>' + dayLabel(past[k][0].ts) + '</b></span><span>' + plural(ps.count, 'ticket', 'tickets') + '</span><span class="price">' + euro(ps.total) + '</span></div>' +
+        (ps.gone.length ? '<p class="sub">' + plural(ps.gone.length, 'supprimé', 'supprimés') + ', hors total</p>' : '') +
+        '<div class="row"><button type="button" class="mini" data-z="' + esc(k) + '">Ticket Z de ce jour</button></div></li>';
     }).join('');
-    openSheet('shHist');
+    var w = $('histWarn'); w.hidden = !jourLost;
+    w.textContent = jourLost ? 'Ce téléphone refuse d\'enregistrer (mémoire pleine ou navigation privée) : les commandes ne sont gardées que tant que cette page reste ouverte.' : '';
+  }
+  // Ticket Z : le récapitulatif d'une journée, en aperçu avant de partir à l'imprimante
+  function openZ(day) {
+    syncJournal();
+    var list = ofDay(day), now = Date.now();
+    var z = { day: dayDate(list.length ? list[0].ts : now).getTime(), printedAt: now, tickets: list };
+    sending = { z: day, n: null, rows: SW.buildZ(z, st) };
+    closeSheets(); showPreview(sending);
+    $('printWarn').hidden = true; $('btnSend').disabled = false; printMsg('');
+    openSheet('shPrint');
+  }
+  $('btnHist').addEventListener('click', function () { renderJournal(); openSheet('shHist'); });
+  $('btnZ').addEventListener('click', function () { openZ(dayKey(Date.now())); });
+  $('shHist').addEventListener('click', function (ev) {
+    var re = ev.target.closest('[data-re]'), ld = ev.target.closest('[data-load]'), dl = ev.target.closest('[data-del]'), z = ev.target.closest('[data-z]'), h;
+    if (z) { openZ(z.getAttribute('data-z')); return; }
+    if (re && (h = histByKey(re.getAttribute('data-re')))) reprint(h);
+    else if (ld && (h = histByKey(ld.getAttribute('data-load')))) takeBack(h, ld);
+    else if (dl && (h = histByKey(dl.getAttribute('data-del')))) openDel(h);
   });
-  $('histList').addEventListener('click', function (ev) {
-    var re = ev.target.closest('[data-re]'), ld = ev.target.closest('[data-load]');
-    if (re && hist[+re.getAttribute('data-re')]) reprint(hist[+re.getAttribute('data-re')]);
-    else if (ld && hist[+ld.getAttribute('data-load')]) takeBack(hist[+ld.getAttribute('data-load')], ld);
+
+  // Supprimer : le prénom et la raison sont obligatoires, et restent attachés au ticket
+  var delKey = null;
+  function openDel(h) {
+    if (!h.order || h.del) return;
+    delKey = h.key;
+    $('hDel').textContent = 'Supprimer le ticket n° ' + h.n;
+    $('delWhat').textContent = 'Ticket n° ' + h.n + ' de ' + hhmm(h.ts) + ', ' + euro(h.total) + ' : ' + whatOf(h.order);
+    $('btnDelGo').textContent = 'Supprimer le ticket n° ' + h.n;
+    $('delBy').value = ''; $('delWhy').value = ''; $('delMsg').hidden = true;
+    $('shDel').hidden = false; $('delBy').focus();
+  }
+  $('delReasons').addEventListener('click', function (ev) {
+    var c = ev.target.closest('[data-why]');
+    if (c) { $('delWhy').value = c.getAttribute('data-why'); $('delMsg').hidden = true; }
+  });
+  $('btnDelGo').addEventListener('click', function () {
+    var by = $('delBy').value.replace(/\s+/g, ' ').trim(), why = $('delWhy').value.replace(/\s+/g, ' ').trim(), m = $('delMsg');
+    function refuse(text, field) { m.hidden = false; m.textContent = text; $(field).focus(); }
+    if (!/[A-Za-zÀ-ÿ]{2}/.test(by)) { refuse('Écris ton prénom : il est gardé avec le ticket supprimé.', 'delBy'); return; }
+    if (why.length < 3) { refuse('Écris pourquoi ce ticket est supprimé.', 'delWhy'); return; }
+    if (!removeTicket(delKey, by.slice(0, 30), why.slice(0, 80))) { refuse('Ce ticket a déjà été supprimé.', 'delBy'); renderJournal(); return; }
+    closeDel(); renderJournal();
   });
   $('btnDoneRe').addEventListener('click', function () { var h = histByKey(doneKey); if (h) reprint(h); });
   $('btnDoneFix').addEventListener('click', function () { var h = histByKey(doneKey); if (h) takeBack(h, this); });
@@ -2967,25 +3257,30 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
 
   window.addEventListener('storage', function (ev) {
     if (ev.key === 'cmd.draft') { order = store.get('cmd.draft', null) || newOrder(); lastBatch = null; $('heard').hidden = true; closeSheets(); render(); renderInfos(); }
-    else if (ev.key === 'cmd.hist') hist = (store.get('cmd.hist', []) || []).slice(0, HIST_MAX);
+    else if (ev.key === JKEY || (ev.key === 'cmd.hist' && ev.newValue)) { syncJournal(); if (!$('shHist').hidden) renderJournal(); }
     else if (ev.key === 'cmd.settings') { st = Object.assign({}, DEFAULTS, store.get('cmd.settings', {})); renderInfos(); }
     else if (ev.key === 'cmd.menu') { custom = cleanCustom(store.get('cmd.menu', null)); applyMenu(); closeSheets(); render(); }
   });
 
+  syncJournal();
   render(); renderInfos();
   if (!SR) hint('Pour dicter : touche le champ puis le micro du clavier. Tu peux aussi taper les numéros.');
 
   // Retour de l'appli Epson après impression (lien « success ») : elle confirme que le ticket est sorti
-  var back = /[?&]imprime=(\d+)/.exec(location.search);
+  var back = /[?&]imprime=(\d+|z)(?![\w-])/.exec(location.search);
   if (back) {
     try { history.replaceState(null, '', location.pathname); } catch (e) { /* sans importance */ }
-    // commande envoyée avec une version précédente de la page, restée à l'écran : elle est imprimée, on fait place nette
-    if (order.n && String(order.n) === back[1] && order.printedAt) { order = newOrder(); saveDraft(); render(); renderInfos(); }
-    var today = dayKey(Date.now()), hb = hist.filter(function (h) { return String(h.n) === back[1] && dayKey(h.ts) === today; })[0];
-    showDone(hb || null, 'Ticket n° ' + back[1] + ' imprimé.');
+    if (back[1] === 'z') showDone(null, 'Ticket Z imprimé.');
+    else {
+      // commande envoyée avec une version précédente de la page, restée à l'écran : elle est imprimée, on fait place nette
+      if (order.n && String(order.n) === back[1] && order.printedAt) { order = newOrder(); saveDraft(); render(); renderInfos(); }
+      var today = dayKey(Date.now()), hb = jour.filter(function (h) { return String(h.n) === back[1] && dayKey(h.ts) === today && !h.del && h.order; })[0];
+      showDone(hb || null, 'Ticket n° ' + back[1] + ' imprimé.');
+    }
   }
 
-  SW._app = { state: function () { return order; }, settings: function () { return st; }, handlePhrase: handlePhrase, menu: function () { return custom; } };
+  SW._app = { state: function () { return order; }, settings: function () { return st; }, handlePhrase: handlePhrase, menu: function () { return custom; },
+    journal: function () { return jour; } };
 })(SW);
 
 </script>
