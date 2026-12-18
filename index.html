@@ -582,7 +582,7 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
           <li>Toutes les commandes de la journée restent dans « Commandes du jour », en haut de l'écran. La journée va de 5 h du matin à 5 h le lendemain.</li>
           <li>« Réimprimer » ressort le même ticket. « Corriger » le remet à l'écran avec son numéro.</li>
           <li>« Supprimer » demande le prénom et la raison. Le ticket reste dans la liste, barré, et ne compte plus dans le total.</li>
-          <li>« Ticket Z du jour » imprime le total de la journée, par type de commande, et les tickets supprimés. Les 31 jours précédents gardent leur total, pour ressortir leur ticket Z.</li>
+          <li>« Ticket Z du jour » imprime le total de la journée, par type de commande, et les tickets supprimés. Les 3 jours précédents gardent leur total, pour ressortir leur ticket Z ; au-delà, ils sont effacés de l'appareil.</li>
           <li>Tout est gardé sur cet appareil : un autre téléphone a ses propres commandes et son propre ticket Z.</li>
         </ol>
       </details>
@@ -615,7 +615,7 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
 <div id="printArea" aria-hidden="true"></div>
 
 <script>
-var SW = { BUILD: '18/12/2026 13:52' };
+var SW = { BUILD: '18/12/2026 14:10' };
 /* =====================================================================
    LA CARTE
    ---------------------------------------------------------------------
@@ -2219,7 +2219,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     tables: 12, menuSort: 'carte' };
   var st = Object.assign({}, DEFAULTS, store.get('cmd.settings', {}));
   var DAY_START = 5;             // la journée va de 5 h à 5 h : un ticket envoyé à minuit et demi compte pour la veille
-  var KEEP_DAYS = 31;            // jours passés gardés en résumé, pour ressortir leur ticket Z
+  var KEEP_DAYS = 3;             // jours passés gardés en résumé (en plus du jour en cours), pour ressortir leur ticket Z ; au-delà, tout est effacé
   var JKEY = 'cmd.jour';         // le journal ; l'ancienne clé « cmd.hist » (les 10 derniers tickets) est reprise puis vidée
   var jour = [];                 // tous les tickets envoyés depuis cet appareil, du plus récent au plus ancien
   var jourLost = false;          // vrai quand le téléphone refuse d'enregistrer le journal (mémoire pleine, navigation privée)
@@ -2236,6 +2236,8 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
   function num(v) { var n = parseFloat(String(v).replace(',', '.').replace(/[^0-9.]/g, '')); return isFinite(n) ? n : 0; }
   function dayDate(ts) { return new Date(ts - DAY_START * 3600000); }      // la date du jour de travail auquel appartient cet instant
   function dayKey(ts) { var d = dayDate(ts); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  // numéro du jour de travail : sert à compter les journées entières écoulées (sans se faire piéger par le changement d'heure)
+  function dayNum(ts) { var d = dayDate(ts); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
   function dayLabel(ts) { var d = dayDate(ts); return ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1); }
   function hhmm(ts) { var d = new Date(ts); return (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes(); }
   function plural(n, one, many) { return n + ' ' + (n > 1 ? many : one); }
@@ -2283,12 +2285,14 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
   }
   function slim(h) { var s = { key: h.key, n: h.n, ts: h.ts, total: h.total, cnt: h.cnt, mode: h.mode }; if (h.del) s.del = h.del; return s; }
   function noRows(h) { if (!h.rows) return h; var c = Object.assign({}, h); delete c.rows; delete c.fmt; return c; }
-  // Les jours passés sont allégés, les plus anciens oubliés ; renvoie vrai si quelque chose a changé.
+  // Les jours passés sont allégés ; au-delà de KEEP_DAYS journées entières, ils sont effacés, tickets supprimés compris.
+  // Renvoie vrai si quelque chose a changé.
   function tidy() {
-    var now = Date.now(), today = dayKey(now), limit = now - (KEEP_DAYS + 1) * 86400000, changed = false, out = [];
+    var today = dayNum(Date.now()), changed = false, out = [];
     jour.forEach(function (h) {
-      if (h.ts < limit) { changed = true; return; }
-      if (h.order && dayKey(h.ts) !== today) { h = slim(h); changed = true; }
+      var age = today - dayNum(h.ts);
+      if (age > KEEP_DAYS) { changed = true; return; }
+      if (h.order && age !== 0) { h = slim(h); changed = true; }
       out.push(h);
     });
     jour = out;
@@ -2296,12 +2300,12 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
   }
   function saveJournal() {
     tidy();
-    // si la mémoire du téléphone est pleine : on lâche d'abord la copie des tickets déjà anciens (ils se refont depuis la commande),
-    // puis toutes les copies et les jours de plus d'une semaine ; le journal en mémoire ne change que si l'enregistrement réussit
-    var week = Date.now() - 8 * 86400000, ok = false, tries = [
+    // si la mémoire de l'appareil est pleine : on lâche d'abord la copie des tickets déjà anciens (ils se refont depuis la commande),
+    // puis toutes les copies ; le journal en mémoire ne change que si l'enregistrement réussit
+    var ok = false, tries = [
       function () { return jour; },
       function () { return jour.map(function (h, i) { return i < 20 ? h : noRows(h); }); },
-      function () { return jour.filter(function (h) { return h.ts >= week; }).map(noRows); }
+      function () { return jour.map(noRows); }
     ];
     for (var i = 0; i < tries.length && !ok; i++) { var cand = tries[i](); ok = writeRaw(JKEY, cand); if (ok) jour = cand; }
     mem[JKEY] = jour;
