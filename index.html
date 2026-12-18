@@ -543,6 +543,7 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
           <li>Le reste se dicte aussi : « à emporter pour 19h30 au nom de Dupont », « sur place table 7 ».</li>
           <li>Si deux articles se disent pareil, l'appli demande lequel.</li>
           <li>Peu importe l'ordre : la commande et le ticket se rangent tout seuls en boissons, entrées, plats puis desserts.</li>
+          <li>Sur le ticket, un trait épais sépare les boissons et les entrées de la suite, pour la cuisine.</li>
         </ol>
       </details>
       <details class="help">
@@ -562,7 +563,7 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
 <div id="printArea" aria-hidden="true"></div>
 
 <script>
-var SW = { BUILD: '18/12/2026 13:09' };
+var SW = { BUILD: '18/12/2026 13:20' };
 /* =====================================================================
    LA CARTE
    ---------------------------------------------------------------------
@@ -1807,6 +1808,19 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     return { items: sum, fee: fee, total: sum + fee, count: count, todo: todo };
   }
 
+  /* ---------- service d'une ligne ---------- */
+
+  // 'boi' boissons, 'ent' entrées, 'pla' plats, 'sau' sauces, 'des' desserts, 'div' hors carte ;
+  // 'ask' = encore à préciser (choix à faire, phrase pas comprise, article retiré de la carte)
+  function course(line) {
+    if (line.type === 'free') return 'div';
+    var it = line.type === 'item' ? SW.item(line.id) : null;
+    if (!it) return 'ask';
+    return (it.cat && it.cat.c) || 'pla';
+  }
+  // ce qui ne passe pas par la cuisine : sur le ticket, un trait le sépare de la suite
+  function early(line) { var c = course(line); return c === 'boi' || c === 'ent'; }
+
   /* ---------- texte imprimable ---------- */
 
   var TYPO = { '’': '\'', '‘': '\'', '“': '"', '”': '"', '«': '"', '»': '"', '–': '-', '—': '-', '…': '...',
@@ -1843,7 +1857,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
   }
 
   /* Construit les lignes du ticket. Chaque ligne : { text, align, dw, dh, em } déjà coupée à la bonne largeur,
-     ou { hr: true }. cols = caractères par ligne en taille normale. */
+     ou { hr: true }. cols = caractères par ligne en taille normale. Le trait de séparation porte en plus rule: true. */
   function buildTicket(order, st) {
     var cols = st.cols || 48, keep = !!st.accents, rows = [];
     function c(s) { return clean(s, keep); }
@@ -1881,8 +1895,12 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     }
 
     var t = totals(order);
-    order.lines.forEach(function (l) {
-      if (missing(l)) return;
+    // Trait épais après les boissons et les entrées : la cuisine voit d'un coup d'œil où commence sa partie.
+    // Il n'est tracé que s'il y a quelque chose de chaque côté, et si boissons et entrées sont bien toutes en tête.
+    var printed = order.lines.filter(function (l) { return !missing(l); }), head = 0;
+    while (head < printed.length && early(printed[head])) head++;
+    var ruleAfter = head > 0 && head < printed.length && !printed.slice(head).some(early) ? printed[head - 1] : null;
+    printed.forEach(function (l) {
       var it = l.type === 'item' ? SW.item(l.id) : null;
       var code = it && it.code ? '(' + it.code + ') ' : '';
       pair(l.qty + ' x ' + code + lineLabel(l), money(unitPrice(l) * l.qty), { dh: !!st.big, em: !!st.big, indent: '    ' });
@@ -1898,6 +1916,8 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
         }
       }
       if (l.note) text('>> ' + l.note, { em: true, pre: '    ', indent: '       ' });
+      // une simple ligne de texte, en double hauteur et en gras comme les articles : rien de nouveau pour l'imprimante
+      if (l === ruleAfter) rows.push({ text: new Array(cols + 1).join('='), align: 'left', dw: false, dh: true, em: true, rule: true });
     });
     hr();
     if (t.fee) pair('Livraison', money(t.fee));
@@ -1975,7 +1995,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     DeviceNotFound: 'l\'imprimante ne répond pas sous ce nom (devid)', SchemaError: 'le ticket a été refusé par l\'imprimante', EX_TIMEOUT: 'l\'imprimante n\'a pas répondu à temps'
   };
 
-  SW.money = money; SW.unitPrice = unitPrice; SW.missing = missing; SW.lineLabel = lineLabel; SW.totals = totals;
+  SW.money = money; SW.unitPrice = unitPrice; SW.missing = missing; SW.lineLabel = lineLabel; SW.totals = totals; SW.course = course;
   SW.buildTicket = buildTicket; SW.ticketText = ticketText; SW.ticketXml = ticketXml; SW.ticketHtml = ticketHtml;
   SW.tmpaUrl = tmpaUrl; SW.eposRequest = eposRequest; SW.EPOS_ERRORS = EPOS_ERRORS; SW.escHtml = escHtml; SW.cleanText = clean;
 })(SW);
@@ -2271,10 +2291,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
   var COURSE_RANK = {};
   COURSES.forEach(function (c, i) { COURSE_RANK[c[0]] = i; });
   function lineRank(l) {
-    if (l.type === 'free') return COURSE_RANK.div;
-    var it = l.type === 'item' ? SW.item(l.id) : null;
-    if (!it) return COURSE_RANK.ask;                       // choix à faire, phrase pas comprise, article retiré de la carte
-    var r = COURSE_RANK[it.cat.c || 'pla'];
+    var r = COURSE_RANK[SW.course(l)];                     // 'ask' : choix à faire, phrase pas comprise, article retiré de la carte
     return r == null ? COURSE_RANK.pla : r;
   }
   // À l'intérieur d'un même service, l'ordre de saisie est gardé : le numéro interne d'une ligne grandit avec le temps,
