@@ -43,13 +43,18 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action
 svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
-/* ----- bandeau rose : la saisie vient mordre dessus ----- */
-.bar { background: var(--rose); color: #fff; display: flex; align-items: center; gap: 4px;
-  padding: calc(10px + env(safe-area-inset-top)) max(10px, env(safe-area-inset-right), calc(50% - 300px)) 60px max(18px, env(safe-area-inset-left), calc(50% - 296px)); }
-.bar h1 { flex: 1; min-width: 0; margin: 0; display: grid; gap: 5px; }
+/* ----- bandeau rose : le titre, puis la carte et les dernières commandes ; la saisie vient mordre dessus ----- */
+.bar { background: var(--rose); color: #fff; display: grid; gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right), calc(50% - 298px)) 60px max(12px, env(safe-area-inset-left), calc(50% - 298px)); }
+.bar-top { display: flex; align-items: center; gap: 4px; padding-left: 6px; }
+.bar h1 { flex: 1; min-width: 0; margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
 .h1t { font: 400 20px/1 var(--titre); text-transform: uppercase; letter-spacing: -0.01em; }
-.bar .no { font: 600 15px/1 var(--ui); opacity: .95; }
+.bar .no { font: 600 16px/1 var(--ui); }
 .bar .no:empty { display: none; }
+.bar-nav { display: flex; gap: 8px; }
+.bar-nav .text-btn { min-height: 46px; margin: 0; padding: 0 12px; }
+.bar-nav #btnMenu { flex: 1 1 0; }
+.bar-nav #btnHist { flex: 1.9 1 0; }
 .icon-btn { width: var(--tap); height: var(--tap); border: 0; background: none; border-radius: 50%; display: grid; place-items: center; color: inherit; }
 .icon-btn:active { background: rgba(255, 255, 255, .22); }
 .text-btn { min-height: 42px; border: 1.5px solid rgba(255, 255, 255, .9); background: none; color: inherit; border-radius: var(--pill); padding: 0 17px; font-weight: 600; margin-right: 2px; }
@@ -93,6 +98,10 @@ main { flex: 1; width: 100%; max-width: 620px; margin: -48px auto 0; padding: 0 
 .heard.none { background: var(--rose-pale); color: var(--rose-encre); }
 .heard p { flex: 1; margin: 0; min-width: 0; }
 .heard q { quotes: "« " " »"; font-style: italic; }
+.done { margin-top: 12px; display: grid; gap: 10px; background: var(--ok-pale); color: var(--ok); border-radius: 20px; padding: 13px 12px 12px 16px; }
+.done p { margin: 0; font-weight: 650; }
+.done .row { display: flex; gap: 8px; }
+.done .mini { flex: 1; min-height: 42px; background: var(--blanc); border-color: transparent; color: var(--encre); }
 .mini { min-height: 38px; border-radius: var(--pill); border: 1.5px solid currentColor; background: none; padding: 0 14px; font-size: 15px; font-weight: 600; color: inherit; white-space: nowrap; }
 
 /* ----- la commande en cours ----- */
@@ -283,14 +292,16 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
 <body>
 
 <header class="bar">
-  <h1><span class="h1t">Commande</span><span class="no" id="orderNo"></span></h1>
-  <button class="text-btn" id="btnMenu" type="button">Carte</button>
-  <button class="icon-btn" id="btnHist" aria-label="Tickets déjà imprimés">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg>
-  </button>
-  <button class="icon-btn" id="btnSet" aria-label="Réglages">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
-  </button>
+  <div class="bar-top">
+    <h1><span class="h1t">Commande</span><span class="no" id="orderNo"></span></h1>
+    <button class="icon-btn" id="btnSet" aria-label="Réglages">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+    </button>
+  </div>
+  <nav class="bar-nav" aria-label="Carte et dernières commandes">
+    <button class="text-btn" id="btnMenu" type="button">Carte</button>
+    <button class="text-btn" id="btnHist" type="button">Dernières commandes</button>
+  </nav>
 </header>
 
 <main>
@@ -311,6 +322,10 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
     <div class="heard" id="heard" hidden>
       <p id="heardText"></p>
       <button class="mini" id="btnUndo" type="button">Annuler</button>
+    </div>
+    <div class="done" id="done" role="status" hidden>
+      <p id="doneText"></p>
+      <div class="row" id="doneActs"><button class="mini" id="btnDoneRe" type="button">Réimprimer</button><button class="mini" id="btnDoneFix" type="button">Corriger</button></div>
     </div>
   </section>
 
@@ -373,11 +388,7 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
     </div>
     <div class="foot">
       <p class="msg" id="printMsg" hidden></p>
-      <div class="row" id="printGo"><button class="btn btn-main" id="btnSend" type="button">Envoyer à l'imprimante</button></div>
-      <div id="printAfter" hidden style="display:grid;gap:8px">
-        <button class="btn btn-main" id="btnNew" type="button">Ticket sorti : nouvelle commande</button>
-        <div class="row"><button class="btn btn-ghost" id="btnAgain" type="button">Réimprimer</button><button class="btn btn-ghost" data-close type="button">Corriger</button></div>
-      </div>
+      <button class="btn btn-main" id="btnSend" type="button">Envoyer à l'imprimante</button>
     </div>
   </div>
 </div>
@@ -456,8 +467,8 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
 <!-- Tickets déjà imprimés -->
 <div class="sheet" id="shHist" hidden>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="hHist">
-    <header><h2 id="hHist">Tickets déjà imprimés</h2><button class="icon-btn" data-close aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
-    <div class="body"><ul class="hist" id="histList"></ul><p class="hint" id="histEmpty" hidden>Aucun ticket imprimé depuis cet appareil. Ils apparaîtront ici pour être réimprimés ou repris.</p></div>
+    <header><h2 id="hHist">Dernières commandes</h2><button class="icon-btn" data-close aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="body"><ul class="hist" id="histList"></ul><p class="hint" id="histEmpty" hidden>Aucune commande imprimée depuis cet appareil. Les 10 dernières restent ici, pour être réimprimées ou reprises.</p></div>
   </div>
 </div>
 
@@ -512,6 +523,14 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
         <p>Pendant un appel pris sur ce téléphone, le micro est occupé : tape les numéros (ex. « 2x85a 301 ») ou dicte juste après avoir raccroché.</p>
       </details>
       <details class="help">
+        <summary>Après l'impression : réimprimer ou corriger</summary>
+        <ol>
+          <li>Dès que le ticket est envoyé, la commande quitte l'écran : la suivante peut commencer.</li>
+          <li>Les 10 dernières commandes restent dans « Dernières commandes », en haut de l'écran.</li>
+          <li>« Réimprimer » ressort le même ticket. « Reprendre pour corriger » le remet à l'écran avec son numéro.</li>
+        </ol>
+      </details>
+      <details class="help">
         <summary>Comment dicter</summary>
         <ol>
           <li>Numéro ou nom, au choix : « le 85A », « california poulet avocat ».</li>
@@ -538,7 +557,7 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
 <div id="printArea" aria-hidden="true"></div>
 
 <script>
-var SW = { BUILD: '18/12/2026 00:18' };
+var SW = { BUILD: '18/12/2026 12:33' };
 /* =====================================================================
    LA CARTE
    ---------------------------------------------------------------------
@@ -2056,7 +2075,8 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
   var DEFAULTS = { shop: 'Sushi World', footer: '', printMode: 'app', ip: '', cols: 48, copies: 1, big: true, accents: false, lang: 'fr-BE', autoReturn: true,
     tables: 12, menuSort: 'carte' };
   var st = Object.assign({}, DEFAULTS, store.get('cmd.settings', {}));
-  var hist = store.get('cmd.hist', []);
+  var HIST_MAX = 10;             // commandes gardées pour être réimprimées
+  var hist = (store.get('cmd.hist', []) || []).slice(0, HIST_MAX);
   var order = store.get('cmd.draft', null) || newOrder();
   var uidSeq = Date.now();
   var lastBatch = null;          // ce que le dernier ajout a changé, pour « Annuler »
@@ -2243,6 +2263,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     $('empty').hidden = order.lines.length > 0;
     $('btnClear').hidden = order.lines.length === 0;
     $('orderNo').textContent = order.n ? 'n° ' + order.n : '';
+    if (order.lines.length) hideDone();        // une nouvelle commande commence : le bandeau du ticket précédent s'efface
     renderTotals();
   }
 
@@ -2706,13 +2727,27 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
   }
   // mise en page du ticket : un ticket gardé n'est réutilisé tel quel que si elle n'a pas changé
   function fmtKey() { return [st.cols, st.accents ? 1 : 0, st.big ? 1 : 0, st.shop, st.footer].join('|'); }
+  function histKey(o) { return dayKey(o.printedAt) + '#' + o.n; }
+  function histByKey(key) { for (var i = 0; i < hist.length; i++) if (hist[i].key === key) return hist[i]; return null; }
   function remember(o) {
-    var key = dayKey(o.printedAt) + '#' + o.n, snap = JSON.parse(JSON.stringify(o));
+    var key = histKey(o), snap = JSON.parse(JSON.stringify(o));
     hist = hist.filter(function (h) { return h.key !== key; });
     hist.unshift({ key: key, n: o.n, ts: o.printedAt, total: SW.totals(o).total, order: snap, rows: SW.buildTicket(snap, st), fmt: fmtKey() });
-    hist = hist.slice(0, 60);
+    hist = hist.slice(0, HIST_MAX);
     store.set('cmd.hist', hist);
   }
+
+  // Bandeau « ticket envoyé » : la commande partie à l'imprimante a quitté l'écran, elle reste rattrapable d'ici.
+  var doneKey = null;
+  function showDone(h, text) {
+    doneKey = h ? h.key : null;
+    $('heard').hidden = true; lastBatch = null;
+    $('doneText').textContent = text;
+    $('doneActs').hidden = !h;
+    $('btnDoneFix').textContent = 'Corriger';
+    $('done').hidden = false;
+  }
+  function hideDone() { $('done').hidden = true; doneKey = null; }
   function showPreview(o) {
     var rows = o.rows || SW.buildTicket(o, st);
     $('preview').className = 'tk c' + st.cols;
@@ -2728,7 +2763,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     w.hidden = !t.todo;
     w.textContent = t.todo ? (t.todo > 1 ? t.todo + ' lignes restent à préciser (en orange) : elles ne sont pas sur le ticket.' : 'Une ligne reste à préciser (en orange) : elle n\'est pas sur le ticket.') : '';
     $('btnSend').disabled = t.todo > 0 || t.count === 0;
-    $('printGo').hidden = false; $('printAfter').hidden = true; printMsg('');
+    printMsg('');
     openSheet('shPrint');
   });
 
@@ -2763,46 +2798,63 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     }
     if (st.printMode === 'sys') {
       $('printArea').innerHTML = '<div class="tk">' + SW.ticketHtml(rows, st.cols) + '</div>';
-      try { window.print(); done(true, 'Envoyé à l\'impression du navigateur.'); }
+      try { window.print(); done(null, 'Envoyé à l\'impression du navigateur.'); }
       catch (e) { done(false, 'L\'impression du navigateur n\'est pas disponible ici.'); }
       return;
     }
     // par l'appli Epson : la page lui passe le ticket par un lien
     var back = '';
     if (st.autoReturn && hosted && !standalone && !o.test) back = location.origin + location.pathname + '?imprime=' + o.n;
+    done(null, 'Ticket passé à l\'appli Epson. ' + APP_LINKS);          // d'abord ranger la commande : la page peut être mise en veille dès le passage à l'appli
     try { window.location.href = SW.tmpaUrl(xml, back); } catch (e) { /* lien refusé (aperçu, navigateur d'ordinateur) */ }
-    done(null, 'Ticket passé à l\'appli Epson. ' + APP_LINKS);
   }
 
-  function afterSend(ok, html) {
-    printMsg(html, ok === false ? 'warn' : ok ? 'ok' : '');
-    $('printGo').hidden = ok !== false;          // en cas d'échec, on peut renvoyer tout de suite
-    $('printAfter').hidden = ok === false;
-    $('btnSend').disabled = false;
-  }
   $('btnSend').addEventListener('click', function () {
-    var o = sending; if (!o) return;
-    if (!o.rows) {                           // o.rows : copie d'un ticket déjà imprimé, qui repart à l'identique
+    var o = sending, btn = this; if (!o) return;
+    var current = o === order, again = !!o.rows;         // o.rows : copie d'un ticket déjà imprimé, qui repart à l'identique
+    if (!again) {
       if (!o.n) o.n = nextNumber();
       o.printedAt = Date.now();
-      if (o === order) { saveDraft(); render(); }
+      if (current) saveDraft();
       remember(o);
     }
     showPreview(o);
-    this.disabled = true; printMsg('Envoi…');
-    sendTicket(o, afterSend);
-  });
-  $('btnAgain').addEventListener('click', function () { if (sending) { printMsg('Envoi…'); sendTicket(sending, afterSend); } });
-  $('btnNew').addEventListener('click', function () {
-    if (sending === order) { order = newOrder(); lastBatch = null; $('heard').hidden = true; saveDraft(); render(); renderInfos(); }
-    sending = null; closeSheets(); window.scrollTo(0, 0);
+    btn.disabled = true; printMsg('Envoi…');
+    sendTicket(o, function (ok, html) {
+      btn.disabled = false;
+      if (ok === false) { printMsg(html, 'warn'); if (current) render(); return; }     // refus ou imprimante injoignable : tout reste en place pour réessayer
+      // envoyé : la commande quitte l'écran, prête pour la suivante ; le ticket reste dans « Dernières commandes »
+      var h = histByKey(histKey(o));
+      if (current) { order = newOrder(); lastBatch = null; saveDraft(); render(); renderInfos(); }
+      sending = null; closeSheets(); window.scrollTo(0, 0);
+      showDone(h, 'Ticket n° ' + o.n + (again ? (ok ? ' réimprimé.' : ' renvoyé à l\'imprimante.') : (ok ? ' imprimé.' : ' envoyé à l\'imprimante.')));
+    });
   });
 
-  /* ---------- tickets déjà imprimés ---------- */
+  /* ---------- dernières commandes : réimprimer, ou reprendre pour corriger ---------- */
 
+  function reprint(h) {
+    sending = JSON.parse(JSON.stringify(h.order));
+    // même prix et mêmes lignes qu'au moment de l'impression, même si la carte a changé depuis
+    if (h.rows && h.fmt === fmtKey()) sending.rows = h.rows;
+    closeSheets(); showPreview(sending);
+    var gone = sending.rows ? 0 : SW.totals(sending).todo, pw = $('printWarn');
+    pw.hidden = !gone;
+    pw.textContent = gone ? (gone > 1 ? gone + ' lignes de ce ticket ne sont plus sur la carte : elles ne seront pas réimprimées.' : 'Une ligne de ce ticket n\'est plus sur la carte : elle ne sera pas réimprimée.') : '';
+    $('btnSend').disabled = false; printMsg('');
+    openSheet('shPrint');
+  }
+  // Remet un ticket à l'écran pour le corriger ; il garde son numéro. Une commande en cours n'est remplacée qu'à la seconde pression.
+  function takeBack(h, btn) {
+    if (order.lines.length && btn.getAttribute('data-armed') !== '1') { btn.setAttribute('data-armed', '1'); btn.textContent = 'Remplacer la commande en cours ?'; return; }
+    btn.removeAttribute('data-armed');
+    order = JSON.parse(JSON.stringify(h.order));
+    order.lines.forEach(function (l) { l.uid = uid(); });
+    lastBatch = null; $('heard').hidden = true; saveDraft(); render(); renderInfos(); closeSheets(); window.scrollTo(0, 0);
+  }
   $('btnHist').addEventListener('click', function () {
     var today = dayKey(Date.now());
-    hist = store.get('cmd.hist', hist);
+    hist = (store.get('cmd.hist', hist) || []).slice(0, HIST_MAX);
     $('histEmpty').hidden = hist.length > 0;
     $('histList').innerHTML = hist.map(function (h, i) {
       var o = h.order, d = new Date(h.ts), when = (dayKey(h.ts) === today ? '' : d.getDate() + '/' + (d.getMonth() + 1) + ' ') + hhmm(h.ts);
@@ -2818,25 +2870,11 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
   });
   $('histList').addEventListener('click', function (ev) {
     var re = ev.target.closest('[data-re]'), ld = ev.target.closest('[data-load]');
-    if (re) {
-      var h = hist[+re.getAttribute('data-re')]; if (!h) return;
-      sending = JSON.parse(JSON.stringify(h.order));
-      // même prix et mêmes lignes qu'au moment de l'impression, même si la carte a changé depuis
-      if (h.rows && h.fmt === fmtKey()) sending.rows = h.rows;
-      closeSheets(); showPreview(sending);
-      var gone = sending.rows ? 0 : SW.totals(sending).todo, pw = $('printWarn');
-      pw.hidden = !gone;
-      pw.textContent = gone ? (gone > 1 ? gone + ' lignes de ce ticket ne sont plus sur la carte : elles ne seront pas réimprimées.' : 'Une ligne de ce ticket n\'est plus sur la carte : elle ne sera pas réimprimée.') : '';
-      $('btnSend').disabled = false; $('printGo').hidden = false; $('printAfter').hidden = true; printMsg('');
-      openSheet('shPrint');
-    } else if (ld) {
-      var hh = hist[+ld.getAttribute('data-load')]; if (!hh) return;
-      if (order.lines.length && ld.getAttribute('data-armed') !== '1') { ld.setAttribute('data-armed', '1'); ld.textContent = 'Remplacer la commande en cours ?'; return; }
-      order = JSON.parse(JSON.stringify(hh.order));
-      order.lines.forEach(function (l) { l.uid = uid(); });
-      lastBatch = null; $('heard').hidden = true; saveDraft(); render(); renderInfos(); closeSheets();
-    }
+    if (re && hist[+re.getAttribute('data-re')]) reprint(hist[+re.getAttribute('data-re')]);
+    else if (ld && hist[+ld.getAttribute('data-load')]) takeBack(hist[+ld.getAttribute('data-load')], ld);
   });
+  $('btnDoneRe').addEventListener('click', function () { var h = histByKey(doneKey); if (h) reprint(h); });
+  $('btnDoneFix').addEventListener('click', function () { var h = histByKey(doneKey); if (h) takeBack(h, this); });
 
   /* ---------- réglages ---------- */
 
@@ -2871,7 +2909,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
 
   window.addEventListener('storage', function (ev) {
     if (ev.key === 'cmd.draft') { order = store.get('cmd.draft', null) || newOrder(); lastBatch = null; $('heard').hidden = true; closeSheets(); render(); renderInfos(); }
-    else if (ev.key === 'cmd.hist') hist = store.get('cmd.hist', []);
+    else if (ev.key === 'cmd.hist') hist = (store.get('cmd.hist', []) || []).slice(0, HIST_MAX);
     else if (ev.key === 'cmd.settings') { st = Object.assign({}, DEFAULTS, store.get('cmd.settings', {})); renderInfos(); }
     else if (ev.key === 'cmd.menu') { custom = cleanCustom(store.get('cmd.menu', null)); applyMenu(); closeSheets(); render(); }
   });
@@ -2879,16 +2917,14 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
   render(); renderInfos();
   if (!SR) hint('Pour dicter : touche le champ puis le micro du clavier. Tu peux aussi taper les numéros.');
 
-  // Retour de l'appli Epson après impression (lien « success »)
+  // Retour de l'appli Epson après impression (lien « success ») : elle confirme que le ticket est sorti
   var back = /[?&]imprime=(\d+)/.exec(location.search);
   if (back) {
     try { history.replaceState(null, '', location.pathname); } catch (e) { /* sans importance */ }
-    if (order.n && String(order.n) === back[1] && order.lines.length) {
-      sending = order; showPreview(order);
-      $('printWarn').hidden = true; $('printGo').hidden = true; $('printAfter').hidden = false;
-      printMsg('L\'appli Epson a rendu la main pour le ticket n° ' + order.n + '.', 'ok');
-      openSheet('shPrint');
-    }
+    // commande envoyée avec une version précédente de la page, restée à l'écran : elle est imprimée, on fait place nette
+    if (order.n && String(order.n) === back[1] && order.printedAt) { order = newOrder(); saveDraft(); render(); renderInfos(); }
+    var today = dayKey(Date.now()), hb = hist.filter(function (h) { return String(h.n) === back[1] && dayKey(h.ts) === today; })[0];
+    showDone(hb || null, 'Ticket n° ' + back[1] + ' imprimé.');
   }
 
   SW._app = { state: function () { return order; }, settings: function () { return st; }, handlePhrase: handlePhrase, menu: function () { return custom; } };
