@@ -110,6 +110,10 @@ main { flex: 1; width: 100%; max-width: 620px; margin: -48px auto 0; padding: 0 
 .line { padding: 14px 0 12px; }
 .line + .line { border-top: 1px solid var(--filet); }
 .line.flash { animation: flash 1.1s ease-out; }
+.grp { padding: 14px 0 0; font-size: 13.5px; font-weight: 700; color: var(--encre-3); }
+.grp + .line { padding-top: 8px; }
+.line + .grp { border-top: 1px solid var(--filet); }
+.line.ask + .grp { border-top-color: transparent; }
 @keyframes flash { from { background: var(--ok-pale); } to { background: transparent; } }
 .line-main { display: flex; align-items: center; gap: 12px; }
 .badge { flex: none; min-width: 44px; height: 44px; padding: 0 6px; border-radius: 22px; background: var(--rose); color: #fff; font-weight: 750; font-size: 15px; letter-spacing: -0.02em; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
@@ -538,6 +542,7 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
           <li>Précisions après : « sans wasabi », « avec riz », « tiger roll poulet ».</li>
           <li>Le reste se dicte aussi : « à emporter pour 19h30 au nom de Dupont », « sur place table 7 ».</li>
           <li>Si deux articles se disent pareil, l'appli demande lequel.</li>
+          <li>Peu importe l'ordre : la commande et le ticket se rangent tout seuls en boissons, entrées, plats puis desserts.</li>
         </ol>
       </details>
       <details class="help">
@@ -557,7 +562,7 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
 <div id="printArea" aria-hidden="true"></div>
 
 <script>
-var SW = { BUILD: '18/12/2026 12:33' };
+var SW = { BUILD: '18/12/2026 13:09' };
 /* =====================================================================
    LA CARTE
    ---------------------------------------------------------------------
@@ -575,6 +580,9 @@ var SW = { BUILD: '18/12/2026 12:33' };
      v  variantes avec chacune son prix : [[libellé, prix], ...]
      k  façons de le dire qui contiennent un chiffre (ex. « menu 3 »)
      id identifiant interne, seulement pour un article sans numéro
+
+   Une famille peut porter « c », son moment du repas : 'boi' boissons, 'ent' entrées, 'sau' sauces,
+   'des' desserts, 'div' divers. Sans « c », c'est un plat. La commande et le ticket se rangent dans cet ordre.
 
    Au quotidien, la carte se modifie dans l'appli : Carte > Modifier.
    ===================================================================== */
@@ -595,7 +603,7 @@ SW.OPTIONS = {
 };
 
 SW.CATS = [
-  { id: 'ent', n: 'Entrées & accompagnements', t: '', say: ['entree'], items: [
+  { id: 'ent', c: 'ent', n: 'Entrées & accompagnements', t: '', say: ['entree'], items: [
     ['1',   'Soupe miso', 3.90, { a: ['miso', 'soupe'] }],
     ['1A',  'Edamamé', 4.20],
     ['1B',  'Salade champignon', 6.90, { a: ['salade de champignons', 'champignon'] }],
@@ -618,7 +626,7 @@ SW.CATS = [
     ['10A', 'Riz vinaigré', 3.30]
   ] },
 
-  { id: 'sau', n: 'Sauces', t: 'Sauce', say: ['sauce'], items: [
+  { id: 'sau', c: 'sau', n: 'Sauces', t: 'Sauce', say: ['sauce'], items: [
     ['', 'Soja', 0.80, { id: 'sauce-soja' }],
     ['', 'Wasabi', 0.80, { id: 'sauce-wasabi' }],
     ['', 'Gingembre', 0.80, { id: 'sauce-gingembre' }],
@@ -629,7 +637,7 @@ SW.CATS = [
     ['', 'Aigre douce', 0.80, { id: 'sauce-aigre-douce', a: ['aigre'] }]
   ] },
 
-  { id: 'bro', n: 'Brochettes (2 pièces)', t: 'Brochette', say: ['brochette'], p: 2, items: [
+  { id: 'bro', c: 'ent', n: 'Brochettes (2 pièces)', t: 'Brochette', say: ['brochette'], p: 2, items: [
     ['57',  'Saumon', 7.20],
     ['58',  'Thon', 7.90],
     ['60',  'Boulette poulet', 5.90, { a: ['boulette de poulet', 'boulette'] }],
@@ -918,7 +926,7 @@ SW.CATS = [
     ['33',  'Menu Love', 38.90, { p: 26, a: ['love'] }]
   ] },
 
-  { id: 'des', n: 'Desserts', t: '', say: ['dessert'], items: [
+  { id: 'des', c: 'des', n: 'Desserts', t: '', say: ['dessert'], items: [
     ['104',  'Maki Nutella', 5.00, { p: 8 }],
     ['107',  'Moelleux au chocolat noir', 5.00, { a: ['moelleux', 'moelleux chocolat', 'fondant chocolat', 'fondant'] }],
     ['109',  'Perle de coco', 4.00, { p: 2, a: ['perle coco', 'coco'] }],
@@ -929,7 +937,7 @@ SW.CATS = [
     ['',     'Cheesecake Takumi', 7.00, { id: 'cheesecake', a: ['cheesecake', 'cheese cake', 'takumi'] }]
   ] },
 
-  { id: 'boi', n: 'Boissons', t: '', say: [], items: [
+  { id: 'boi', c: 'boi', n: 'Boissons', t: '', say: [], items: [
     ['', 'Coca Cola', 2.80, { id: 'b-coca', a: ['coca'] }],
     ['', 'Coca Cola Zero', 2.80, { id: 'b-coca-zero', k: ['coca cola zero', 'coca zero', 'cola zero', 'coca cola 0', 'coca 0'] }],
     ['', 'Fanta Orange', 2.80, { id: 'b-fanta', a: ['fanta'] }],
@@ -964,7 +972,7 @@ SW.CATS = [
   ] },
 
   // famille libre pour ce qui ne va nulle part ailleurs (se remplit depuis Carte > Modifier la carte)
-  { id: 'div', n: 'Autres', t: '', say: [], items: [] }
+  { id: 'div', c: 'div', n: 'Autres', t: '', say: [], items: [] }
 ];
 
 /* Remarques affichées dans « Carte » à côté de l'article concerné. */
@@ -2061,7 +2069,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
   function useModel() {
     model = menuModel();
     SW.CATS = model.map(function (cat) {
-      return { id: cat.id, n: cat.n, t: cat.t, say: cat.say, p: cat.p,
+      return { id: cat.id, n: cat.n, t: cat.t, say: cat.say, p: cat.p, c: cat.c,
         items: cat.rows.filter(function (r) { return r.state !== 'hid'; }).map(function (r) { return r.row; }) };
     });
     SW.rebuildMenu();
@@ -2257,8 +2265,40 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     $('btnPrint').disabled = !order.lines.length;
   }
 
+  /* ----- ordre de service : peu importe l'ordre de saisie, la commande se range toute seule ----- */
+  // boissons, entrées, plats, sauces, desserts, puis le reste ; ce qui reste à préciser passe devant, pour être réglé d'abord
+  var COURSES = [['ask', ''], ['boi', 'Boissons'], ['ent', 'Entrées'], ['pla', 'Plats'], ['sau', 'Sauces'], ['des', 'Desserts'], ['div', 'Autres']];
+  var COURSE_RANK = {};
+  COURSES.forEach(function (c, i) { COURSE_RANK[c[0]] = i; });
+  function lineRank(l) {
+    if (l.type === 'free') return COURSE_RANK.div;
+    var it = l.type === 'item' ? SW.item(l.id) : null;
+    if (!it) return COURSE_RANK.ask;                       // choix à faire, phrase pas comprise, article retiré de la carte
+    var r = COURSE_RANK[it.cat.c || 'pla'];
+    return r == null ? COURSE_RANK.pla : r;
+  }
+  // À l'intérieur d'un même service, l'ordre de saisie est gardé : le numéro interne d'une ligne grandit avec le temps,
+  // si bien qu'un choix réglé après coup reprend sa place d'origine et non le haut de la liste.
+  function arrange() {
+    var ranked = order.lines.map(function (l, i) {
+      var s = parseInt(String(l.uid).slice(1), 10);
+      return { l: l, r: lineRank(l), s: isFinite(s) ? s : -1, i: i };
+    });
+    ranked.sort(function (a, b) { return a.r - b.r || a.s - b.s || a.i - b.i; });
+    order.lines = ranked.map(function (x) { return x.l; });
+    return ranked.map(function (x) { return x.r; });
+  }
+
   function render() {
-    $('lines').innerHTML = order.lines.map(lineHtml).join('');
+    var ranks = arrange(), seen = {}, html = '', prev = -1;
+    ranks.forEach(function (r) { if (r) seen[r] = 1; });
+    var titled = Object.keys(seen).length > 1;           // un seul service dans la commande : pas d'intertitres
+    order.lines.forEach(function (l, i) {
+      if (titled && ranks[i] && ranks[i] !== prev) html += '<li class="grp">' + COURSES[ranks[i]][1] + '</li>';
+      prev = ranks[i];
+      html += lineHtml(l);
+    });
+    $('lines').innerHTML = html;
     flashUids = {};
     $('empty').hidden = order.lines.length > 0;
     $('btnClear').hidden = order.lines.length === 0;
@@ -2757,6 +2797,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
 
   $('btnPrint').addEventListener('click', function () {
     if (!order.lines.length) return;
+    arrange();                                            // le ticket suit le même ordre que l'écran
     var t = SW.totals(order), w = $('printWarn');
     sending = order;
     showPreview(order);
