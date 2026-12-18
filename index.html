@@ -533,13 +533,13 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
       <h3 class="sec">Imprimante</h3>
       <label class="field">Comment imprimer
         <select id="sMode">
-          <option value="app">Appli Epson (téléphone)</option>
-          <option value="net">Réseau direct (à l'essai)</option>
+          <option value="app">Appli Epson</option>
+          <option value="net">Réseau direct, sans appli (à l'essai)</option>
           <option value="sys">Impression du navigateur</option>
         </select>
       </label>
       <p class="hint" id="sModeHelp" style="margin-top:-6px"></p>
-      <label class="field" id="sIpWrap" hidden>Adresse IP de l'imprimante <input id="sIp" inputmode="decimal" autocomplete="off" placeholder="192.168.1.50"></label>
+      <label class="field" id="sIpWrap" hidden>Adresse IP de l'imprimante <input id="sIp" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="192.168.1.50"></label>
       <label class="check" id="sReturnWrap"><input type="checkbox" id="sReturn"> Revenir ici tout seul après l'impression</label>
       <button class="btn btn-ghost" id="btnTest" type="button">Imprimer un ticket de test</button>
       <p class="msg" id="testMsg" hidden></p>
@@ -574,6 +574,16 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
           <li>Revenir ici et toucher « Imprimer un ticket de test ».</li>
         </ol>
         <p>Pendant un appel pris sur ce téléphone, le micro est occupé : tape les numéros (ex. « 2x85a 301 ») ou dicte juste après avoir raccroché.</p>
+      </details>
+      <details class="help">
+        <summary>Imprimer sans passer par l'appli Epson</summary>
+        <ol>
+          <li>Relever l'adresse IP de l'imprimante (elle s'affiche dans l'appli Epson, ou dans la box du restaurant) et la rendre fixe dans la box, pour qu'elle ne change plus.</li>
+          <li>Dans un navigateur, ouvrir cette adresse : c'est la page de réglages de l'imprimante. Vérifier que « ePOS-Print » y est sur « Enable ».</li>
+          <li>Ici, choisir « Réseau direct, sans appli », taper l'adresse, puis « Imprimer un ticket de test ». Si le navigateur demande l'accès au réseau local, accepter.</li>
+          <li>Le ticket sort : c'est réglé, plus aucune appli ne s'ouvre. Sinon, revenir à « Appli Epson ».</li>
+        </ol>
+        <p>Cela marche avec Chrome ou Edge, sur une tablette Android ou un ordinateur. Sur iPhone et iPad, le navigateur l'interdit en http : il faut une adresse en https:// et le certificat de l'imprimante installé sur l'appareil.</p>
       </details>
       <details class="help">
         <summary>Commandes du jour : réimprimer, corriger, supprimer, ticket Z</summary>
@@ -615,7 +625,7 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
 <div id="printArea" aria-hidden="true"></div>
 
 <script>
-var SW = { BUILD: '18/12/2026 14:10' };
+var SW = { BUILD: '18/12/2026 14:37' };
 /* =====================================================================
    LA CARTE
    ---------------------------------------------------------------------
@@ -2980,6 +2990,28 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
 
   var standalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   var hosted = /^https?:$/.test(location.protocol);
+  var ua = navigator.userAgent || '';
+  var isIOS = /iP(hone|ad|od)/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);      // un iPad se présente comme un Mac
+  // Après l'impression, l'appli Epson peut rouvrir cette page par son adresse. Sur iPhone et iPad, cela ne ramène que dans Safari,
+  // alors qu'une page ouverte depuis l'écran d'accueil a sa propre mémoire, à part : pas de retour automatique dans ce cas-là.
+  // Ailleurs (Android surtout), le raccourci et le navigateur partagent la même mémoire : le retour est sans risque.
+  var canReturn = hosted && !(standalone && isIOS);
+  // Adresse de l'imprimante telle qu'elle est tapée : sans espaces, et les virgules d'un pavé numérique deviennent des points
+  function cleanHost(v) {
+    v = String(v || '').replace(/\s+/g, '');
+    return /^(https?:\/\/)?\d{1,3}([.,]\d{1,3}){3}(:\d+)?\/?$/i.test(v) ? v.replace(/,/g, '.') : v;
+  }
+  // Ce qu'on dit quand l'imprimante ne répond pas en direct : sur iPhone et iPad, une page https n'a pas le droit de l'appeler en http
+  function netFailText(ip, pageSecure, ios) {
+    var secure = /^https:\/\//i.test(ip);
+    if (ios && pageSecure && !secure) {
+      return 'Sur iPhone et iPad, le navigateur interdit à cette page de joindre l\'imprimante en http. Deux solutions : une adresse en https:// ' +
+        'avec le certificat de l\'imprimante installé sur l\'appareil, ou « Appli Epson » dans les réglages.';
+    }
+    return 'Imprimante injoignable à l\'adresse ' + esc(ip) + '. Vérifie que l\'appareil est sur le Wi-Fi du restaurant, que « ePOS-Print » est activé sur l\'imprimante' +
+      (secure ? ', que son certificat est installé et approuvé sur cet appareil' : '') +
+      ' et que le navigateur a le droit d\'accéder au réseau local (il le demande au premier ticket). Sinon, choisis « Appli Epson » dans les réglages.';
+  }
   var sending = null;            // commande en cours d'envoi (celle de l'aperçu, ou un ancien ticket)
 
   function nextNumber() {
@@ -3073,8 +3105,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
         })
         .catch(function () {
           clearTimeout(timer);
-          done(false, 'Imprimante injoignable à l\'adresse ' + esc(st.ip) + '. Vérifie que le téléphone est sur le Wi-Fi du restaurant. ' +
-            'Si ce navigateur bloque l\'accès direct, choisis « Appli Epson » dans les réglages.');
+          done(false, netFailText(st.ip, location.protocol === 'https:', isIOS));
         });
       return;
     }
@@ -3086,7 +3117,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     }
     // par l'appli Epson : la page lui passe le ticket par un lien
     var back = '';
-    if (st.autoReturn && hosted && !standalone && !o.test) back = location.origin + location.pathname + '?imprime=' + (o.z ? 'z' : o.n);
+    if (st.autoReturn && canReturn && !o.test) back = location.origin + location.pathname + '?imprime=' + (o.z ? 'z' : o.n);
     done(null, 'Ticket passé à l\'appli Epson. ' + APP_LINKS);          // d'abord ranger la commande : la page peut être mise en veille dès le passage à l'appli
     try { window.location.href = SW.tmpaUrl(xml, back); } catch (e) { /* lien refusé (aperçu, navigateur d'ordinateur) */ }
   }
@@ -3231,21 +3262,24 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
   /* ---------- réglages ---------- */
 
   var MODE_HELP = {
-    app: 'Le ticket passe par l\'appli gratuite d\'Epson installée sur le téléphone. Fonctionne sur iPhone et Android.',
-    net: 'La page parle directement à l\'imprimante. Demande un navigateur qui autorise l\'accès au réseau local (Chrome récent) : à essayer avec le ticket de test.',
+    app: 'Le ticket passe par l\'appli gratuite d\'Epson installée sur l\'appareil. Fonctionne sur iPhone, iPad et Android.',
+    net: 'La page envoie le ticket droit à l\'imprimante : aucune appli à ouvrir ni à refermer. Demande Chrome ou Edge (Android, ordinateur), qui pose une fois la question de l\'accès au réseau local. ' +
+      'Sur iPhone et iPad, il faut une adresse en https:// et le certificat de l\'imprimante installé sur l\'appareil. À essayer avec le ticket de test.',
     sys: 'Ouvre la fenêtre d\'impression habituelle. Pour un ordinateur où l\'imprimante Epson est installée.'
   };
   function fillSettings() {
     $('sMode').value = st.printMode; $('sIp').value = st.ip; $('sReturn').checked = !!st.autoReturn; $('sShop').value = st.shop; $('sFooter').value = st.footer;
     $('sCols').value = String(st.cols); $('sCopies').value = String(st.copies); $('sBig').checked = !!st.big; $('sAccents').checked = !!st.accents; $('sLang').value = st.lang; $('sTables').value = String(st.tables);
-    $('sIpWrap').hidden = st.printMode !== 'net'; $('sReturnWrap').hidden = st.printMode !== 'app';
-    $('sModeHelp').textContent = MODE_HELP[st.printMode];
+    // le retour automatique n'est proposé que là où il peut marcher
+    $('sIpWrap').hidden = st.printMode !== 'net'; $('sReturnWrap').hidden = st.printMode !== 'app' || !canReturn;
+    $('sModeHelp').textContent = MODE_HELP[st.printMode] + (st.printMode === 'app' && hosted && !canReturn ?
+      ' Ouverte depuis l\'écran d\'accueil d\'un iPhone ou d\'un iPad, la page ne peut pas être rappelée après l\'impression : il faut y revenir à la main, ou l\'ouvrir dans Safari.' : '');
     var n = SW.items().length;
     $('about').textContent = (SW.BUILD ? 'Version du ' + SW.BUILD + '. ' : '') + n + ' articles sur la carte' + (editSummary() ? ' (' + editSummary() + ' sur cet appareil)' : '') + '. Pour changer un prix ou ajouter un article : bouton Carte, puis Modifier. ' + (hosted ? '' : 'Page ouverte hors ligne ou en aperçu : la dictée intégrée et le lien vers l\'appli Epson demandent une adresse https.');
   }
   $('btnSet').addEventListener('click', function () { fillSettings(); $('testMsg').hidden = true; openSheet('shSet'); });
   $('shSet').addEventListener('change', function () {
-    st.printMode = $('sMode').value; st.ip = $('sIp').value.trim(); st.autoReturn = $('sReturn').checked; st.shop = $('sShop').value.trim(); st.footer = $('sFooter').value.trim();
+    st.printMode = $('sMode').value; st.ip = cleanHost($('sIp').value); st.autoReturn = $('sReturn').checked; st.shop = $('sShop').value.trim(); st.footer = $('sFooter').value.trim();
     st.cols = parseInt($('sCols').value, 10); st.copies = parseInt($('sCopies').value, 10); st.big = $('sBig').checked; st.accents = $('sAccents').checked; st.lang = $('sLang').value;
     st.tables = Math.max(0, Math.min(60, parseInt($('sTables').value, 10) || 0));
     saveSettings(); fillSettings(); renderInfos();
@@ -3284,7 +3318,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
   }
 
   SW._app = { state: function () { return order; }, settings: function () { return st; }, handlePhrase: handlePhrase, menu: function () { return custom; },
-    journal: function () { return jour; } };
+    journal: function () { return jour; }, netFailText: netFailText };
 })(SW);
 
 </script>
