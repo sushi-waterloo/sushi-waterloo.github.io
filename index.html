@@ -583,7 +583,7 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
           <li>Ici, choisir « Réseau direct, sans appli », taper l'adresse, puis « Imprimer un ticket de test ». Si le navigateur demande l'accès au réseau local, accepter.</li>
           <li>Le ticket sort : c'est réglé, plus aucune appli ne s'ouvre. Sinon, revenir à « Appli Epson ».</li>
         </ol>
-        <p>Cela marche avec Chrome ou Edge, sur une tablette Android ou un ordinateur. Sur iPhone et iPad, le navigateur l'interdit en http : il faut une adresse en https:// et le certificat de l'imprimante installé sur l'appareil.</p>
+        <p>Prévu pour Chrome ou Edge, sur un ordinateur ou une tablette Android : le ticket de test dit tout de suite si ça passe. Sur iPhone et iPad, le navigateur l'interdit en http : il faut une adresse en https:// et le certificat de l'imprimante installé sur l'appareil.</p>
       </details>
       <details class="help">
         <summary>Commandes du jour : réimprimer, corriger, supprimer, ticket Z</summary>
@@ -625,7 +625,7 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
 <div id="printArea" aria-hidden="true"></div>
 
 <script>
-var SW = { BUILD: '18/12/2026 14:37' };
+var SW = { BUILD: '18/12/2026 14:41' };
 /* =====================================================================
    LA CARTE
    ---------------------------------------------------------------------
@@ -3263,7 +3263,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
 
   var MODE_HELP = {
     app: 'Le ticket passe par l\'appli gratuite d\'Epson installée sur l\'appareil. Fonctionne sur iPhone, iPad et Android.',
-    net: 'La page envoie le ticket droit à l\'imprimante : aucune appli à ouvrir ni à refermer. Demande Chrome ou Edge (Android, ordinateur), qui pose une fois la question de l\'accès au réseau local. ' +
+    net: 'La page envoie le ticket droit à l\'imprimante : aucune appli à ouvrir ni à refermer. Prévu pour Chrome ou Edge (ordinateur, tablette Android), qui posent une fois la question de l\'accès au réseau local. ' +
       'Sur iPhone et iPad, il faut une adresse en https:// et le certificat de l\'imprimante installé sur l\'appareil. À essayer avec le ticket de test.',
     sys: 'Ouvre la fenêtre d\'impression habituelle. Pour un ordinateur où l\'imprimante Epson est installée.'
   };
