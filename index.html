@@ -625,7 +625,7 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
 <div id="printArea" aria-hidden="true"></div>
 
 <script>
-var SW = { BUILD: '18/12/2026 18:33' };
+var SW = { BUILD: '20/12/2026 16:44' };
 /* =====================================================================
    LA CARTE
    ---------------------------------------------------------------------
@@ -639,6 +639,9 @@ var SW = { BUILD: '18/12/2026 18:33' };
    Ajoutés à la demande du restaurant, absents du site : Ice Tea pêche,
    Ice Tea pétillant, Spritz. Eaux en deux tailles : « Eau plate » = le 1/4
    (2,80 ; taille par défaut), « Eau plate 1/2 » le demi (4,90) ; idem pétillante.
+   Spring Roll menthe (401 à 408), absents du site : remis à la demande du
+   restaurant, numéros et prix de la carte papier (photo du 20/12/2026). Ce sont
+   les mêmes que les coriandre (201 à 208), au même prix.
 
    Une ligne par article :  [numéro, nom, prix, { réglages facultatifs }]
 
@@ -825,6 +828,16 @@ SW.CATS = [
     ['206', 'Crevette/Avocat coriandre', 7.90],
     ['207', 'Crevette tempura/Avocat coriandre', 7.90],
     ['208', 'Poulet/Concombre coriandre', 7.90]
+  ] },
+
+  // les mêmes rouleaux à la menthe : numéros 401 à 408 et prix de la carte papier (le site ne les affiche pas)
+  { id: 'spm', n: 'Spring Roll menthe (8 pièces)', t: 'Spring', say: ['spring roll', 'spring'], p: 8, items: [
+    ['401', 'Thon/Concombre menthe', 7.90],
+    ['403', 'Végétarien menthe', 7.50],
+    ['404', 'Saumon menthe', 7.90],
+    ['406', 'Crevette/Avocat menthe', 7.90],
+    ['407', 'Crevette tempura/Avocat menthe', 7.90],
+    ['408', 'Poulet/Concombre menthe', 7.90]
   ] },
 
   { id: 'sal', n: 'Salmon Roll (8 pièces)', t: 'Salmon Roll', say: ['salmon roll', 'saumon roll', 'salmon'], p: 8, items: [
@@ -1090,7 +1103,8 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     bau: 'bao', rap: 'wrap', crispie: 'crispy', krispy: 'crispy', spicey: 'spicy',
     californie: 'california', sprint: 'spring', nutela: 'nutella', osaka: 'ozaka',
     chirachi: 'chirashi', shirashi: 'chirashi', tchirashi: 'chirashi', sachimi: 'sashimi',
-    boulettes: 'boulette', epice: 'spicy', epicee: 'spicy'
+    boulettes: 'boulette', epice: 'spicy', epicee: 'spicy',
+    mente: 'menthe', mentent: 'menthe', mante: 'menthe'            // « menthe » tel que la dictée peut l'écrire
   };
 
   // Mots vides : ignorés dans les noms.
