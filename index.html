@@ -510,8 +510,6 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
       <div class="daysum" id="daySum"></div>
       <ul class="hist" id="histList"></ul>
       <p class="hint" id="histEmpty" hidden>Aucune commande envoyée aujourd'hui depuis cet appareil. Toutes celles de la journée restent ici, pour être réimprimées, corrigées ou supprimées.</p>
-      <h3 class="sec" id="pastHead" hidden>Jours précédents</h3>
-      <ul class="hist" id="pastList"></ul>
     </div>
     <div class="foot"><button class="btn btn-main" id="btnZ" type="button">Ticket Z du jour</button></div>
   </div>
@@ -607,7 +605,7 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
           <li>Toutes les commandes de la journée restent dans « Commandes du jour », en haut de l'écran. La journée va de 5 h du matin à 5 h le lendemain.</li>
           <li>« Réimprimer » ressort le même ticket. « Corriger » le remet à l'écran avec son numéro.</li>
           <li>« Supprimer » demande le prénom et la raison. Le ticket reste dans la liste, barré, et ne compte plus dans le total.</li>
-          <li>« Ticket Z du jour » imprime le total de la journée, par type de commande, et les tickets supprimés. Les 3 jours précédents gardent leur total, pour ressortir leur ticket Z ; au-delà, ils sont effacés de l'appareil.</li>
+          <li>« Ticket Z du jour » imprime le total de la journée et les tickets supprimés. Il ne couvre que la journée en cours : rien n'est gardé des jours précédents.</li>
           <li>Tout est gardé sur cet appareil : un autre téléphone a ses propres commandes et son propre ticket Z.</li>
         </ol>
       </details>
@@ -640,7 +638,7 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
 <div id="printArea" aria-hidden="true"></div>
 
 <script>
-var SW = { BUILD: '21/12/2026 14:55' };
+var SW = { BUILD: '21/12/2026 15:14' };
 /* =====================================================================
    LA CARTE
    ---------------------------------------------------------------------
@@ -2085,7 +2083,6 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     return s;
   }
 
-  var MODES_Z = [['emporter', 'A emporter'], ['livraison', 'Livraison'], ['surplace', 'Sur place']];
   function clock(ts) { var d = new Date(ts); return two(d.getHours()) + ':' + two(d.getMinutes()); }
   function dayStamp(ts) { var d = new Date(ts); return DAYS[d.getDay()] + ' ' + two(d.getDate()) + '/' + two(d.getMonth() + 1) + '/' + d.getFullYear(); }
   function plural(n, one, many) { return n + ' ' + (n > 1 ? many : one); }
@@ -2098,14 +2095,8 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     text('Journée du ' + dayStamp(z.day), { align: 'center', em: true });
     text('Imprimé le ' + stamp(z.printedAt || Date.now()), { align: 'center' });
     hr();
-    var known = {};
-    MODES_Z.forEach(function (md) {
-      known[md[0]] = 1;
-      if (s.modes[md[0]]) pair(md[1] + ' : ' + plural(s.modes[md[0]].count, 'ticket', 'tickets'), money(s.modes[md[0]].total));
-    });
-    Object.keys(s.modes).forEach(function (k) { if (!known[k]) pair('Autres : ' + plural(s.modes[k].count, 'ticket', 'tickets'), money(s.modes[k].total)); });
+    // Ticket Z simplifié : seulement le total du jour (pas de détail à emporter / livraison / sur place).
     if (!s.count) text('Aucun ticket.');
-    hr();
     var sum = money(s.total) + ' EUR';
     // en double largeur tant que le total y tient (papier étroit et grosse journée : double hauteur seulement)
     pair('TOTAL', sum, { dw: 6 + sum.length <= Math.floor(cols / 2), dh: true, em: true });
@@ -2294,7 +2285,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     tables: 12, menuSort: 'carte' };
   var st = Object.assign({}, DEFAULTS, store.get('cmd.settings', {}));
   var DAY_START = 5;             // la journée va de 5 h à 5 h : un ticket envoyé à minuit et demi compte pour la veille
-  var KEEP_DAYS = 3;             // jours passés gardés en résumé (en plus du jour en cours), pour ressortir leur ticket Z ; au-delà, tout est effacé
+  var KEEP_DAYS = 0;             // on ne garde que la journée en cours : au changement de journée, tout est effacé (le ticket Z ne couvre que le jour même)
   var JKEY = 'cmd.jour';         // le journal ; l'ancienne clé « cmd.hist » (les 10 derniers tickets) est reprise puis vidée
   var jour = [];                 // tous les tickets envoyés depuis cet appareil, du plus récent au plus ancien
   var jourLost = false;          // vrai quand le téléphone refuse d'enregistrer le journal (mémoire pleine, navigation privée)
@@ -3325,27 +3316,14 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
   function ofDay(day) { return jour.filter(function (h) { return dayKey(h.ts) === day; }); }
   function renderJournal() {
     syncJournal();
-    var today = dayKey(Date.now()), mine = [], past = {}, days = [];
-    jour.forEach(function (h) {
-      var k = dayKey(h.ts);
-      if (k === today) { mine.push(h); return; }
-      if (!past[k]) { past[k] = []; days.push(k); }                   // le journal va du plus récent au plus ancien : les jours aussi
-      past[k].push(h);
-    });
-    mine.sort(function (a, b) { return b.n - a.n; });
+    var today = dayKey(Date.now());
+    var mine = jour.filter(function (h) { return dayKey(h.ts) === today; }).sort(function (a, b) { return b.n - a.n; });
     var s = SW.daySummary(mine);
     $('daySum').innerHTML = '<p class="lab">Aujourd\'hui, ' + dayLabel(Date.now()) + '</p><p class="big">' + euro(s.total) + '</p>' +
       '<p class="sub">' + plural(s.count, 'ticket', 'tickets') + (s.gone.length ? ' · ' + plural(s.gone.length, 'supprimé', 'supprimés') + ', hors total' : '') + '</p>';
     $('histList').innerHTML = mine.map(entryHtml).join('');
     $('histEmpty').hidden = mine.length > 0;
     $('btnZ').disabled = !mine.length;
-    $('pastHead').hidden = !days.length;
-    $('pastList').innerHTML = days.map(function (k) {
-      var ps = SW.daySummary(past[k]);
-      return '<li><div class="top"><span class="who"><b>' + dayLabel(past[k][0].ts) + '</b></span><span>' + plural(ps.count, 'ticket', 'tickets') + '</span><span class="price">' + euro(ps.total) + '</span></div>' +
-        (ps.gone.length ? '<p class="sub">' + plural(ps.gone.length, 'supprimé', 'supprimés') + ', hors total</p>' : '') +
-        '<div class="row"><button type="button" class="mini" data-z="' + esc(k) + '">Ticket Z de ce jour</button></div></li>';
-    }).join('');
     var w = $('histWarn'); w.hidden = !jourLost;
     w.textContent = jourLost ? 'Ce téléphone refuse d\'enregistrer (mémoire pleine ou navigation privée) : les commandes ne sont gardées que tant que cette page reste ouverte.' : '';
   }
