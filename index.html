@@ -284,6 +284,24 @@ details.cat[open] summary .n { color: #fff; }
 .hist li.gone .who b, .hist li.gone .price { text-decoration: line-through; }
 .hist li.gone .sub { margin-bottom: 6px; }
 .hist .why { margin: 0; font-size: 14.5px; font-weight: 600; color: var(--rose-encre); }
+/* onglet Tables : en-tête repliable « Voir le détail » */
+#tablesList .tview { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; }
+#tablesList .tview .sub { margin: 2px 0 0; display: flex; gap: 8px; align-items: baseline; }
+#tablesList .tview .sub .caret { margin-left: auto; flex: none; font-weight: 650; color: var(--encre); white-space: nowrap; }
+#tablesList .tview .sub .caret::before { content: "▾ "; }
+#tablesList li.open .tview .sub .caret::before { content: "▴ "; }
+#tablesList .tview + .det { margin-top: 10px; }
+/* détail d'une table, en lecture seule */
+.det { list-style: none; margin: 0; padding: 10px 0 0; display: grid; gap: 7px; border-top: 1px solid var(--filet); }
+.det li { display: flex; gap: 8px; align-items: baseline; font-size: 15px; }
+.det .q { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 26px; }
+.det .n { flex: 1; min-width: 0; }
+.det .n .o { color: var(--encre-2); font-size: 13.5px; }
+.det .price { flex: none; font-variant-numeric: tabular-nums; }
+.det .price.todo { color: var(--rose-encre); font-weight: 600; }
+.dettot { display: flex; justify-content: space-between; align-items: baseline; margin: 9px 0 2px; padding-top: 9px; border-top: 1px solid var(--filet); font-weight: 700; }
+.dettot .price { font-variant-numeric: tabular-nums; }
+#tablesList .top + .row, #tablesList .det + .row, #tablesList .dettot + .row { margin-top: 12px; }
 /* total de la journée, en tête des commandes du jour */
 .daysum { background: var(--blanc); border-radius: 22px; padding: 14px 18px 15px; }
 .daysum p { margin: 0; }
@@ -414,6 +432,7 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
     </div>
     <div class="foot">
       <p class="msg" id="printMsg" hidden></p>
+      <button class="btn btn-ghost" id="btnPrintBack" type="button" hidden>Retour, sans imprimer</button>
       <button class="btn btn-main" id="btnSend" type="button">Envoyer à l'imprimante</button>
     </div>
   </div>
@@ -638,7 +657,7 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
 <div id="printArea" aria-hidden="true"></div>
 
 <script>
-var SW = { BUILD: '21/12/2026 15:14' };
+var SW = { BUILD: '21/12/2026 17:48' };
 /* =====================================================================
    LA CARTE
    ---------------------------------------------------------------------
@@ -2772,7 +2791,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     var back = ev.target.closest('[data-back]'), top = back ? back.closest('.sheet') : ev.target;
     if (top && top.id === 'shDel') { closeDel(); return; }
     if (back || ev.target.id === 'shItem') { closeItemForm(); return; }
-    if (ev.target.closest('[data-close]') || (ev.target.classList && ev.target.classList.contains('sheet'))) closeSheets();
+    if (ev.target.closest('[data-close]') || (ev.target.classList && ev.target.classList.contains('sheet'))) { sending = null; closingCurrent = false; closeSheets(); }
   });
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Escape') return;
@@ -3140,7 +3159,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     var t = SW.totals(order), w = $('printWarn');
     sending = order;
     showPreview(order);
-    $('hPrint').textContent = 'Le ticket';
+    $('hPrint').textContent = 'Le ticket'; $('btnPrintBack').hidden = true;
     w.hidden = !t.todo;
     w.textContent = t.todo ? (t.todo > 1 ? t.todo + ' lignes restent à préciser (en orange) : elles ne sont pas sur le ticket.' : 'Une ligne reste à préciser (en orange) : elle n\'est pas sur le ticket.') : '';
     $('btnSend').disabled = t.todo > 0 || t.count === 0;
@@ -3229,7 +3248,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     // même prix et mêmes lignes qu'au moment de l'impression, même si la carte a changé depuis
     if (h.rows && h.fmt === fmtKey()) sending.rows = h.rows;
     closeSheets(); showPreview(sending);
-    $('hPrint').textContent = 'Le ticket';
+    $('hPrint').textContent = 'Le ticket'; $('btnPrintBack').hidden = true;
     var gone = sending.rows ? 0 : SW.totals(sending).todo, pw = $('printWarn');
     pw.hidden = !gone;
     pw.textContent = gone ? (gone > 1 ? gone + ' lignes de ce ticket ne sont plus sur la carte : elles ne seront pas réimprimées.' : 'Une ligne de ce ticket n\'est plus sur la carte : elle ne sera pas réimprimée.') : '';
@@ -3259,6 +3278,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     closeSheets(); showPreview(o);
     $('hPrint').textContent = 'Addition — table ' + (o.table || '?');
     $('printWarn').hidden = true; $('btnSend').disabled = false; printMsg('');
+    $('btnPrintBack').hidden = false;      // sortie claire : revenir aux tables sans imprimer
     openSheet('shPrint');
   }
   // Clôturer depuis l'onglet Tables : si cette table est en cours d'édition à l'écran (ajout en cours), on clôture ce qui est à l'écran.
@@ -3272,14 +3292,43 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     return jour.filter(function (h) { return h.open && h.order && !h.del && dayKey(h.ts) === today; })
       .sort(function (a, b) { return (a.order.table || 0) - (b.order.table || 0) || a.n - b.n; });
   }
+  // nom lisible d'une ligne, même si l'article a disparu de la carte
+  function lineName(l) {
+    if (l.type === 'item' && SW.item(l.id)) return SW.lineLabel(l);
+    if (l.type === 'free') return l.name || 'Article';
+    return l.name || 'À préciser';
+  }
+  // garnitures/options choisies sur une ligne, en toutes lettres
+  function optText(l) {
+    var it = l.type === 'item' ? SW.item(l.id) : null, def = it ? SW.optionDef(it) : null;
+    if (def && def.auto) return def.auto;
+    if (!def || !def.ch || !l.opts || !l.opts.length) return '';
+    return l.opts.map(function (i) { return def.ch[i] ? def.ch[i][1] : ''; }).filter(Boolean).join(', ');
+  }
+  // détail d'une table, en lecture seule : la liste des articles et le total, sans rien imprimer
+  function tableDetail(o) {
+    var rows = o.lines.map(function (l) {
+      var miss = SW.missing(l), opt = optText(l);
+      var right = miss ? '<span class="price todo">à préciser</span>' : '<span class="price">' + euro(SW.unitPrice(l) * l.qty) + '</span>';
+      return '<li><span class="q">' + l.qty + '×</span><span class="n">' + esc(lineName(l)) +
+        (opt ? ' <span class="o">(' + esc(opt) + ')</span>' : '') + '</span>' + right + '</li>';
+    }).join('');
+    var t = SW.totals(o);
+    return '<ul class="det">' + rows + '</ul><div class="dettot"><span>Total table</span><span class="price">' + euro(t.total) + '</span></div>';
+  }
+  var tablesOpen = {};          // tables dépliées (clé -> détail affiché)
   function renderTables(list) {
     list = list || openTables();
     $('tablesList').innerHTML = list.map(function (h) {
-      var o = h.order;
-      return '<li><div class="top"><span class="who"><b>Table ' + (o.table || '?') + '</b> · n° ' + h.n + '</span><span>' + hhmm(h.ts) + '</span><span class="price">' + euro(h.total) + '</span></div>' +
-        '<p class="sub">' + esc(whatOf(o)) + '</p>' +
-        '<div class="row"><button type="button" class="mini" data-add="' + esc(h.key) + '">Ajouter</button>' +
-        '<button type="button" class="mini strong" data-cloture="' + esc(h.key) + '">Clôturer</button></div></li>';
+      var o = h.order, open = !!tablesOpen[h.key];
+      return '<li' + (open ? ' class="open"' : '') + '>' +
+        '<button type="button" class="tview" data-view="' + esc(h.key) + '" aria-expanded="' + open + '">' +
+          '<div class="top"><span class="who"><b>Table ' + (o.table || '?') + '</b> · n° ' + h.n + '</span><span>' + hhmm(h.ts) + '</span><span class="price">' + euro(h.total) + '</span></div>' +
+          '<p class="sub">' + esc(whatOf(o)) + '<span class="caret">' + (open ? 'Masquer' : 'Voir le détail') + '</span></p>' +
+        '</button>' +
+        (open ? tableDetail(o) : '') +
+        '<div class="row"><button type="button" class="mini" data-add="' + esc(h.key) + '">Ajouter des articles</button>' +
+        '<button type="button" class="mini strong" data-cloture="' + esc(h.key) + '">Clôturer (compte)</button></div></li>';
     }).join('');
     $('tablesEmpty').hidden = list.length > 0;
   }
@@ -3291,11 +3340,17 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
   }
   $('btnTables').addEventListener('click', function () { syncJournal(); renderTables(); refreshTables(); openSheet('shTables'); });
   $('shTables').addEventListener('click', function (ev) {
-    var add = ev.target.closest('[data-add]'), cl = ev.target.closest('[data-cloture]'), h;
-    if (add && (h = histByKey(add.getAttribute('data-add')))) takeBack(h, add);
+    var v = ev.target.closest('[data-view]'), add = ev.target.closest('[data-add]'), cl = ev.target.closest('[data-cloture]'), h, k;
+    if (v) { k = v.getAttribute('data-view'); tablesOpen[k] = !tablesOpen[k]; renderTables(); }
+    else if (add && (h = histByKey(add.getAttribute('data-add')))) takeBack(h, add);
     else if (cl && (h = histByKey(cl.getAttribute('data-cloture')))) clotureEntry(h);
   });
   $('btnClose').addEventListener('click', function () { if (order.mode === 'surplace' && SW.totals(order).count) startCloture(order, true); });
+  // « Retour, sans imprimer » depuis l'aperçu d'addition : on abandonne la clôture et on revient aux tables
+  $('btnPrintBack').addEventListener('click', function () {
+    sending = null; closingCurrent = false; closeSheets();
+    syncJournal(); renderTables(); refreshTables(); openSheet('shTables');
+  });
 
   function whatOf(o) {
     return o.lines.filter(function (l) { return !SW.missing(l); }).map(function (l) {
@@ -3334,7 +3389,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     var z = { day: dayDate(list.length ? list[0].ts : now).getTime(), printedAt: now, tickets: list };
     sending = { z: day, n: null, rows: SW.buildZ(z, st) };
     closeSheets(); showPreview(sending);
-    $('hPrint').textContent = 'Ticket Z';
+    $('hPrint').textContent = 'Ticket Z'; $('btnPrintBack').hidden = true;
     $('printWarn').hidden = true; $('btnSend').disabled = false; printMsg('');
     openSheet('shPrint');
   }
