@@ -191,9 +191,18 @@ main { flex: 1; width: 100%; max-width: 620px; margin: -48px auto 0; padding: 0 
 .total .sum span { font-size: 14px; color: var(--encre-2); }
 .total .sum span.todo { color: var(--rose); font-weight: 700; }
 .total .btn { min-width: 46%; }
-.total .btnclose { display: block; box-sizing: border-box; width: auto; min-width: 0; margin: 12px max(14px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
+/* actions d'une table sur place : Garder sans imprimer | Clôturer, côte à côte au-dessus du total */
+.surplace-acts { max-width: 620px; margin: 0 auto; display: flex; gap: 10px; padding: 12px max(14px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
+.total .surplace-acts .btn { flex: 1 1 0; min-width: 0; margin: 0; }
+.btn:disabled, .btn[disabled] { opacity: .4; box-shadow: none; }
+/* numéro de table obligatoire : la grille passe en rose et une consigne apparaît */
+.tables.need .lab { color: var(--rose-encre); font-weight: 700; }
+.need-hint { margin: 2px 2px 0; font-size: 14px; font-weight: 600; color: var(--rose-encre); }
 .mini.strong, .hist .row .mini.strong { background: var(--noir); color: #fff; border-color: var(--noir); }
 .mini.strong:active, .hist .row .mini.strong:active { background: #3A3A3A; }
+/* table gardée, pas encore envoyée en cuisine : liseré rose et mention « en attente » */
+#tablesList li.held { box-shadow: inset 0 0 0 1.5px var(--rose-vif); }
+#tablesList .wait { color: var(--rose-encre); font-weight: 700; }
 
 /* ----- feuilles (carte, aperçu, réglages, historique) ----- */
 .sheet { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 20; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(10, 10, 10, .5); }
@@ -390,6 +399,7 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
     <div class="tables" id="tables" hidden>
       <span class="lab" id="tablesLab">Table</span>
       <div class="tablegrid" id="tableGrid" role="radiogroup" aria-labelledby="tablesLab"></div>
+      <p class="need-hint" id="tableNeed" hidden>Choisis une table pour envoyer, garder ou clôturer la commande.</p>
     </div>
     <div class="when">
       <label class="field">Pour quelle heure <input type="time" id="fTime"></label>
@@ -412,7 +422,10 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
 </main>
 
 <footer class="total">
-  <button class="btn btn-ghost btnclose" id="btnClose" type="button" hidden>Clôturer la table (compte)</button>
+  <div class="surplace-acts" id="surplaceActs" hidden>
+    <button class="btn btn-ghost" id="btnHold" type="button">Garder sans imprimer</button>
+    <button class="btn btn-ghost btnclose" id="btnClose" type="button">Clôturer (compte)</button>
+  </div>
   <div class="total-in">
     <div class="sum"><strong id="sum">0,00 €</strong><span id="count">Aucun article</span></div>
     <button class="btn btn-main" id="btnPrint" type="button">
@@ -515,7 +528,7 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
     <header><h2 id="hTables">Tables ouvertes</h2><button class="icon-btn" data-close aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
     <div class="body">
       <ul class="hist" id="tablesList"></ul>
-      <p class="hint" id="tablesEmpty" hidden>Aucune table ouverte. Prends une commande « Sur place », choisis la table et appuie sur Imprimer : le ticket part en cuisine et la table reste ici jusqu'à la clôture.</p>
+      <p class="hint" id="tablesEmpty" hidden>Aucune table ouverte. Prends une commande « Sur place », choisis la table, puis « Garder sans imprimer » pour la retrouver ici (tu l'envoies en cuisine quand tu veux), ou « Imprimer » pour sortir le ticket tout de suite. La table reste ici jusqu'à la clôture.</p>
     </div>
   </div>
 </div>
@@ -657,7 +670,7 @@ h3.sec { margin: 8px 4px -4px; font-size: 15px; font-weight: 700; }
 <div id="printArea" aria-hidden="true"></div>
 
 <script>
-var SW = { BUILD: '21/12/2026 17:48' };
+var SW = { BUILD: '22/12/2026 15:49' };
 /* =====================================================================
    LA CARTE
    ---------------------------------------------------------------------
@@ -2355,6 +2368,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     }
     e.cnt = +e.cnt || 0; e.mode = String(e.mode || 'emporter');
     if (o && h.open && e.mode === 'surplace') e.open = true;        // table envoyée en cuisine, pas encore clôturée
+    if (o && h.held && e.mode === 'surplace') { e.open = true; e.held = true; }   // table gardée, pas encore envoyée en cuisine
     if (h.del && typeof h.del === 'object') e.del = { by: String(h.del.by || '?').slice(0, 30), why: String(h.del.why || '?').slice(0, 80), ts: +h.del.ts || ts };
     return e;
   }
@@ -2574,7 +2588,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     var c = $('count');
     if (t.todo) { c.className = 'todo'; c.textContent = t.todo + (t.todo > 1 ? ' lignes à préciser' : ' ligne à préciser'); }
     else { c.className = ''; c.textContent = t.count ? t.count + (t.count > 1 ? ' articles' : ' article') + (t.fee ? ', livraison comprise' : '') : 'Aucun article'; }
-    $('btnPrint').disabled = !order.lines.length;
+    $('btnPrint').disabled = !order.lines.length || needTable();
   }
 
   /* ----- ordre de service : peu importe l'ordre de saisie, la commande se range toute seule ----- */
@@ -2629,7 +2643,19 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     }).join('');
     $('fTime').value = order.time || ''; $('fName').value = order.name || ''; $('fPhone').value = order.phone || '';
     $('fAddr').value = order.address || ''; $('fFee').value = order.fee || ''; $('fRemark').value = order.remark || '';
-    $('btnClose').hidden = !(order.mode === 'surplace' && order.lines.length);     // bouton Clôturer (compte) seulement pour une table avec des articles
+    $('surplaceActs').hidden = !(order.mode === 'surplace' && order.lines.length);   // Garder / Clôturer : seulement pour une table avec des articles
+    updateTableReq();
+  }
+  // Une commande sur place doit porter un numéro de table : tant qu'il manque, on bloque Imprimer / Garder / Clôturer.
+  function tablesConfigured() { return (Math.max(0, Math.min(60, parseInt(st.tables, 10) || 0)) > 0) || !!order.table; }
+  function needTable() { return order.mode === 'surplace' && order.lines.length > 0 && !order.table && tablesConfigured(); }
+  function updateTableReq() {
+    var need = needTable();
+    $('btnPrint').disabled = need || !order.lines.length;
+    $('btnHold').disabled = need;
+    $('btnClose').disabled = need;
+    $('tableNeed').hidden = !need;
+    $('tables').classList.toggle('need', need);
   }
 
   /* ---------- gestes sur les lignes ---------- */
@@ -3117,7 +3143,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     jour = jour.filter(function (h) { return h.key !== key; });
     var entry = { key: key, n: o.n, ts: o.printedAt, total: t.total, cnt: t.count, mode: o.mode, order: snap,
       rows: SW.buildTicket(snap, opts.bill ? Object.assign({}, st, { bill: true }) : st), fmt: fmtKey() };
-    if (o.mode === 'surplace' && opts.open) entry.open = true;
+    if (o.mode === 'surplace' && opts.open) { entry.open = true; if (opts.held) entry.held = true; }
     jour.unshift(entry);
     saveJournal();
   }
@@ -3155,6 +3181,7 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
 
   $('btnPrint').addEventListener('click', function () {
     if (!order.lines.length) return;
+    if (needTable()) { updateTableReq(); $('tables').scrollIntoView({ block: 'center' }); return; }
     arrange();                                            // le ticket suit le même ordre que l'écran
     var t = SW.totals(order), w = $('printWarn');
     sending = order;
@@ -3233,9 +3260,9 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
       if (current) { order = newOrder(); lastBatch = null; saveDraft(); render(); renderInfos(); }
       sending = null; closingCurrent = false; closeSheets(); window.scrollTo(0, 0); refreshTables();
       if (isZ) showDone(null, 'Ticket Z ' + (ok ? 'imprimé.' : 'envoyé à l\'imprimante.'));
-      else if (isClosing) showDone(h, 'Table ' + (o.table || '?') + ' clôturée — compte ' + (ok ? 'imprimé.' : 'envoyé à l\'imprimante.'));
+      else if (isClosing) showDone(h, tableMsg(o) + ' clôturée — compte ' + (ok ? 'imprimé.' : 'envoyé à l\'imprimante.'));
       else if (isReprint) showDone(h, 'Ticket n° ' + o.n + (ok ? ' réimprimé.' : ' renvoyé à l\'imprimante.'));
-      else if (o.mode === 'surplace') showDone(h, 'Table ' + (o.table || '?') + ' envoyée en cuisine.');
+      else if (o.mode === 'surplace') showDone(h, tableMsg(o) + ' envoyée en cuisine.');
       else showDone(h, 'Ticket n° ' + o.n + (ok ? ' imprimé.' : ' envoyé à l\'imprimante.'));
     });
   });
@@ -3287,6 +3314,39 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
     var onScreen = order.lines.length && order.printedAt && histKey(order) === h.key;
     startCloture(onScreen ? order : h.order, onScreen);
   }
+  // nom d'une table pour les messages : « Table 3 » ou « Commande sur place » si pas de numéro
+  function tableMsg(o) { return o && o.table ? 'Table ' + o.table : 'Commande sur place'; }
+
+  // « Garder sans imprimer » : la commande sur place est rangée dans l'onglet Tables, sans ticket cuisine.
+  // Elle attend là qu'on la complète ou qu'on l'envoie en cuisine. Tant qu'elle attend, elle ne compte pas dans le total du jour.
+  function holdTable() {
+    if (order.mode !== 'surplace' || !SW.totals(order).count) return;
+    if (needTable()) { updateTableReq(); $('tables').scrollIntoView({ block: 'center' }); return; }
+    arrange();
+    syncJournal();
+    if (!keepsNumber(order)) order.n = nextNumber();
+    order.printedAt = Date.now();
+    saveDraft();
+    remember(order, { open: true, held: true });
+    var msg = tableMsg(order);
+    order = newOrder(); lastBatch = null; saveDraft(); render(); renderInfos();
+    window.scrollTo(0, 0); refreshTables();
+    showDone(null, msg + ' gardée. Tu la retrouves dans l\'onglet « Tables » pour la compléter ou l\'envoyer en cuisine.');
+  }
+
+  // « Envoyer en cuisine » depuis l'onglet Tables : une table gardée sort enfin son ticket. Elle garde son numéro,
+  // et passe de « en attente » à envoyée (elle compte alors dans le total du jour). Aperçu avant impression, avec retour possible.
+  function sendHeldToKitchen(h) {
+    if (!h || !h.order) return;
+    var o = JSON.parse(JSON.stringify(h.order));
+    o.n = h.n; o.printedAt = h.ts; delete o.rows; delete o.closing; delete o.z;   // premier passage en cuisine, pas une réimpression
+    sending = o; closingCurrent = false;
+    closeSheets(); showPreview(o);
+    $('hPrint').textContent = 'Envoi en cuisine — ' + tableMsg(o).toLowerCase();
+    $('printWarn').hidden = true; $('btnSend').disabled = false; printMsg('');
+    $('btnPrintBack').hidden = false;
+    openSheet('shPrint');
+  }
   function openTables() {
     var today = dayKey(Date.now());
     return jour.filter(function (h) { return h.open && h.order && !h.del && dayKey(h.ts) === today; })
@@ -3320,32 +3380,38 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
   function renderTables(list) {
     list = list || openTables();
     $('tablesList').innerHTML = list.map(function (h) {
-      var o = h.order, open = !!tablesOpen[h.key];
-      return '<li' + (open ? ' class="open"' : '') + '>' +
+      var o = h.order, open = !!tablesOpen[h.key], held = !!h.held;
+      var name = o.table ? 'Table ' + o.table : 'Sans numéro';
+      var state = held ? '<span class="wait">en attente</span>' : 'n° ' + h.n;
+      return '<li' + (open ? ' class="open"' : '') + (held ? ' held' : '') + '>' +
         '<button type="button" class="tview" data-view="' + esc(h.key) + '" aria-expanded="' + open + '">' +
-          '<div class="top"><span class="who"><b>Table ' + (o.table || '?') + '</b> · n° ' + h.n + '</span><span>' + hhmm(h.ts) + '</span><span class="price">' + euro(h.total) + '</span></div>' +
+          '<div class="top"><span class="who"><b>' + name + '</b> · ' + state + '</span><span>' + hhmm(h.ts) + '</span><span class="price">' + euro(h.total) + '</span></div>' +
           '<p class="sub">' + esc(whatOf(o)) + '<span class="caret">' + (open ? 'Masquer' : 'Voir le détail') + '</span></p>' +
         '</button>' +
         (open ? tableDetail(o) : '') +
         '<div class="row"><button type="button" class="mini" data-add="' + esc(h.key) + '">Ajouter des articles</button>' +
-        '<button type="button" class="mini strong" data-cloture="' + esc(h.key) + '">Clôturer (compte)</button></div></li>';
+        (held ? '<button type="button" class="mini strong" data-kitchen="' + esc(h.key) + '">Envoyer en cuisine</button>' : '') +
+        '<button type="button" class="mini' + (held ? '' : ' strong') + '" data-cloture="' + esc(h.key) + '">Clôturer (compte)</button></div></li>';
     }).join('');
     $('tablesEmpty').hidden = list.length > 0;
   }
   function refreshTables() {
     var n = openTables().length;
     $('btnTables').textContent = n ? 'Tables · ' + n : 'Tables';
-    $('btnClose').hidden = !(order.mode === 'surplace' && order.lines.length);
+    $('surplaceActs').hidden = !(order.mode === 'surplace' && order.lines.length);
+    updateTableReq();
     if (!$('shTables').hidden) renderTables();
   }
   $('btnTables').addEventListener('click', function () { syncJournal(); renderTables(); refreshTables(); openSheet('shTables'); });
   $('shTables').addEventListener('click', function (ev) {
-    var v = ev.target.closest('[data-view]'), add = ev.target.closest('[data-add]'), cl = ev.target.closest('[data-cloture]'), h, k;
+    var v = ev.target.closest('[data-view]'), add = ev.target.closest('[data-add]'), cl = ev.target.closest('[data-cloture]'), ki = ev.target.closest('[data-kitchen]'), h, k;
     if (v) { k = v.getAttribute('data-view'); tablesOpen[k] = !tablesOpen[k]; renderTables(); }
+    else if (ki && (h = histByKey(ki.getAttribute('data-kitchen')))) sendHeldToKitchen(h);
     else if (add && (h = histByKey(add.getAttribute('data-add')))) takeBack(h, add);
     else if (cl && (h = histByKey(cl.getAttribute('data-cloture')))) clotureEntry(h);
   });
-  $('btnClose').addEventListener('click', function () { if (order.mode === 'surplace' && SW.totals(order).count) startCloture(order, true); });
+  $('btnHold').addEventListener('click', holdTable);
+  $('btnClose').addEventListener('click', function () { if (order.mode === 'surplace' && SW.totals(order).count && order.table) startCloture(order, true); });
   // « Retour, sans imprimer » depuis l'aperçu d'addition : on abandonne la clôture et on revient aux tables
   $('btnPrintBack').addEventListener('click', function () {
     sending = null; closingCurrent = false; closeSheets();
@@ -3368,11 +3434,11 @@ SW.CATS_BASE = JSON.parse(JSON.stringify(SW.CATS));
       '<button type="button" class="mini danger" data-del="' + esc(h.key) + '">Supprimer</button></div></li>';
   }
   // Tickets d'une journée, pour le résumé et le ticket Z
-  function ofDay(day) { return jour.filter(function (h) { return dayKey(h.ts) === day; }); }
+  function ofDay(day) { return jour.filter(function (h) { return dayKey(h.ts) === day && !h.held; }); }   // les tables encore en attente (pas envoyées en cuisine) ne comptent pas dans le Z
   function renderJournal() {
     syncJournal();
     var today = dayKey(Date.now());
-    var mine = jour.filter(function (h) { return dayKey(h.ts) === today; }).sort(function (a, b) { return b.n - a.n; });
+    var mine = jour.filter(function (h) { return dayKey(h.ts) === today && !h.held; }).sort(function (a, b) { return b.n - a.n; });
     var s = SW.daySummary(mine);
     $('daySum').innerHTML = '<p class="lab">Aujourd\'hui, ' + dayLabel(Date.now()) + '</p><p class="big">' + euro(s.total) + '</p>' +
       '<p class="sub">' + plural(s.count, 'ticket', 'tickets') + (s.gone.length ? ' · ' + plural(s.gone.length, 'supprimé', 'supprimés') + ', hors total' : '') + '</p>';
